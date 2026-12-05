@@ -53,6 +53,12 @@ O objetivo **não é favorecer opção alguma**, e sim verificar a consistência
 - Números de um dígito não coincidem com números de candidatos ou partidos reais
   (partidos usam 2 dígitos; senadores, 3).
 - Não há nomes, imagens, slogans ou partidos associados às opções.
+- **Onde aparecem**: na lista de registros (Fase 1 e passo 2 da Fase 5), como critério opcional
+  de ordenação e no relatório de consistência da Fase 5 (totais por opção).
+- **Nomes na interface (possível evolução)**: nomes fictícios podem ser associados aos números
+  apenas para exibição, por um mapeamento separado (ex.: `1 → "nome fictício"`). O registro
+  continua guardando só o número; regras, ordenação e testes não mudam. Os nomes devem continuar
+  sem relação com pessoas, partidos ou slogans reais.
 
 ### 2.5. Campos do registro de votação (resumo)
 
@@ -112,9 +118,9 @@ As mensagens abaixo seguem o enunciado, adaptadas para a voz da ÍRIS.
 > evidências e demonstrar que o resultado decorre das regras — e não de uma resposta
 > pré-programada.
 
-## 4. Objetivos e selos das fases — *em discussão*
+## 4. Objetivos e selos das fases
 
-| Fase | Objetivo verificável | Selo (proposta) |
+| Fase | Objetivo verificável | Selo |
 |---|---|---|
 | 1 | Lote ordenado por zona → seção → horário, sem registros perdidos ou duplicados | Selo da Ordem |
 | 2 | Lista de custódia exatamente E2 → E4 → E1 → E6, usando fila, pilha e lista ligada | Selo da Custódia |
@@ -122,8 +128,50 @@ As mensagens abaixo seguem o enunciado, adaptadas para a voz da ÍRIS.
 | 4 | Distinguir estados aparentemente iguais e indexar os visitados em uma AVL, sem expandir repetidos | Selo da Memória |
 | 5 | Solver encontra/valida a trilha completa e gera o relatório de consistência | Selo da Verificação (abre o Cofre) |
 
-## 5. Pendências da Etapa 1
+### 4.1. Dinâmica geral da Fase 5 (a detalhar na Etapa 2)
 
-- [ ] Aprovar objetivos e nomes dos selos (seção 4).
-- [ ] Regras gerais: progressão entre fases, reinício, desfazer, energia, seed, dificuldade.
-- [ ] Recorte de escopo: quais bônus (seção 18 do enunciado) serão tentados.
+Pipeline encadeado, em que o resultado de cada passo alimenta o próximo:
+
+1. **Seleção do lote** de registros (reproduzível por seed).
+2. **Organização** (mecânica da Fase 1): ordenação por chave composta; registros problemáticos
+   são marcados como `DIVERGENTE` e viram as evidências do passo seguinte.
+3. **Triagem** (mecânica da Fase 2): as evidências formam a lista de custódia segundo uma regra
+   derivada dos dados, não uma sequência fixa.
+4. **Mapa** (mecânica da Fase 3): as evidências processadas liberam portas; o jogador navega até
+   o Centro de Validação.
+5. **Solver**: valida o caminho do jogador e encontra a própria solução com BFS e DFS, exibindo
+   métricas e árvore de busca.
+6. **Relatório de consistência** (com resultados ordenados) e abertura do Cofre de Verificação.
+
+## 5. Regras gerais do jogo
+
+| Regra | Decisão | Base no enunciado |
+|---|---|---|
+| Progressão | Fases liberadas em sequência (campanha). | — |
+| Solver | Opção própria no menu principal ("Resolver"), separada da campanha; usa as mesmas regras do modo manual. | RF01; Etapa 11 |
+| Reinício | Botão "Reiniciar fase" em cada fase; o jogo todo só reinicia pelo menu. | Seção 3 |
+| Desfazer | Somente nas **Fases 2 e 3**, usando a pilha de histórico. Cada fase desfaz apenas suas próprias ações. Fases 1, 4 e 5 não têm desfazer, para não aumentar a complexidade. | Seção 3 ("pelo menos um tipo de ação") |
+| Seed | Cada partida exibe a seed usada; o jogador pode informar uma seed para repetir a partida. | Seção 3; RF03 |
+| Energia | **Créditos de acesso**, com **custo fixo de 1 crédito** por travessia de canal. Só atravessar uma conexão consome créditos (coletar pista ou liberar porta não). Movimento sem créditos suficientes é recusado. Existe apenas no mapa (Fase 3 e passo 4 da Fase 5). | Seções 7.3, 7.4, 9.1 e 15 ("energia insuficiente"); 7.4 permite custo unitário |
+
+### 5.1. Leitura do mapa
+
+O mapa é a **rede de auditoria de Verídia** (leitura digital):
+
+- **Vértices**: sistemas/servidores (Central de Auditoria, Arquivo Norte, Centro de Validação…).
+- **Arestas**: canais de rede entre eles.
+- **Portas**: acessos bloqueados que exigem uma credencial (pista coletada).
+- **Conexões interrompidas**: canais derrubados pela Falha de Sincronização.
+
+Com custo fixo, o custo de um caminho é igual ao seu número de arestas; por isso, a BFS encontra
+o caminho válido de menor custo. O relatório deve deixar claro que isso vale **porque o custo é
+uniforme**, e não valeria em um grafo ponderado (seção 7.2 do enunciado). As arestas guardarão o
+custo como atributo (valor 1), para permitir custo variável no futuro sem reestruturar o grafo.
+
+## 6. Pendências da Etapa 1
+
+- [x] Aprovar objetivos e nomes dos selos (seção 4).
+- [x] Regras gerais: progressão, solver, reinício, desfazer, seed e energia (seção 5).
+- [x] Recorte de escopo: **sem bônus**. O foco é cumprir integralmente os requisitos obrigatórios
+  (checklist da seção 19 do enunciado). Itens como níveis de dificuldade, geração procedural e
+  visualização animada ficam fora do escopo.
