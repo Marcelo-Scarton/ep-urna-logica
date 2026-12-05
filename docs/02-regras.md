@@ -198,3 +198,130 @@ No jogo: inserção no fim (aceitar), remoção do fim (desfazer uma aceitação
 a evidência já está na custódia) e percurso (exibição). A implementação terá todas as operações
 (início, meio e fim), testadas conforme a seção 15. A escolha entre lista simplesmente ou
 duplamente ligada será feita na Etapa 3.
+
+## Fase 3 — O Mapa das Seções
+
+### 3.1. Mapa (rede de auditoria)
+
+Grafo **não dirigido**: na leitura digital, um canal de rede funciona nos dois sentidos; as
+restrições ficam nas portas, não na direção das arestas. 8 vértices e 10 canais (mínimo exigido
+pela seção 7.1).
+
+```
+ A ───── B ───── H ─────── F [aut]
+ │     ╱         │         │
+ │   ╱           │         │
+ │ ╱             │         │
+ C               D ────────┘
+ │               │
+ E ───────────── G [seq]
+```
+
+| Vértice | Sistema | Papel |
+|---|---|---|
+| A | Central de Auditoria | Ponto de partida |
+| B | Arquivo Norte | Passagem |
+| C | Arquivo Sul | Passagem / bifurcação |
+| D | Unidade Leste | Contém a **pista de autenticação** |
+| E | Unidade Oeste | Contém a **pista de sequência** |
+| F | Centro de Validação | Destino; entrada exige autenticação |
+| G | Arquivo Oeste | Entrada exige a pista de sequência |
+| H | Nó de Retransmissão | Atalho até o destino |
+
+Canais: A–B, A–C, B–C, B–H, H–F, H–D, D–F, C–E, E–G, G–D.
+
+**Regras da seção 7.5 do enunciado** (ambas vêm do enunciado; nenhuma porta extra foi criada):
+- Entrar em **F** exige a pista de autenticação.
+- Entrar em **G** (Arquivo Oeste) exige a pista de sequência.
+
+A inconsistência do enunciado ("Unidade Oeste" na tabela × "Arquivo Oeste" na seção 7.5) é
+resolvida mantendo os dois: a Unidade Oeste (E) guarda a pista; o Arquivo Oeste (G) exige a pista.
+
+**Rotas** (custo em número de canais):
+
+| Rota | Canais | Válida? |
+|---|---|---|
+| A → B → H → F | 3 (mais curta) | Não: chega a F sem autenticação |
+| A → B → H → D → F | 4 | Sim — rota leste (mais curta válida) |
+| A → C → E → G → D → F | 5 | Sim — rota oeste (caminho alternativo) |
+| A → B → H → D → G | — | Não: entra em G sem a pista de sequência |
+
+- Bifurcações: A (B/C), B (A/C/H), C (A/B/E), D (F/G/H), H (B/D/F).
+- Ciclos: A–B–C; B–H–D–G–E–C–B; H–D–F.
+- A pista de sequência **não é necessária** para vencer: a rota oeste é uma alternativa, e a regra
+  do Arquivo Oeste é verificável (ex.: A → B → H → D → G deve ser recusado).
+
+### 3.2. Pistas e portas
+
+- **Coleta de pista**: automática ao entrar no vértice que a contém (D → autenticação;
+  E → sequência). Pistas são permanentes durante a fase. Coletar não consome créditos.
+- **Portas derivadas**: uma porta está liberada se, e somente se, o jogador possui a pista
+  correspondente (F ← autenticação; G ← sequência). Não há ação separada para abrir portas
+  (o enunciado admite "após coletar uma pista **ou** ativar um mecanismo" — seção 2.2).
+- **Estado**: `portas_liberadas` aparece no estado e na interface, conforme o modelo mínimo da
+  seção 7.3, mas é **calculado** a partir de `pistas_coletadas`. Por isso, a chave de estado da
+  AVL (Fase 4) pode omiti-lo sem perder distinção — justificativa a constar no relatório.
+- **Pistas ocultas**: o jogador vê os sistemas, os canais e as exigências das portas ("F exige
+  autenticação", "G exige sequência"), mas **não** onde estão as pistas; descobre ao visitar
+  (seção 7.4: "ao visitar determinados vértices, o jogador coleta uma evidência").
+
+### 3.3. Créditos
+
+- O jogador começa a Fase 3 com **5 créditos**; cada travessia de canal custa 1.
+- Rota leste custa 4 e rota oeste custa 5: ambas cabem; qualquer desvio além disso esgota os
+  créditos (ex.: A → B → C → E → G → D → F custa 6).
+- Movimentos recusados (porta fechada, canal inexistente) **não** consomem créditos.
+- O Desfazer devolve os créditos do movimento desfeito.
+
+### 3.4. Modo manual: ações, verificações e feedback
+
+**O jogador vê**: mapa (vértices visitados marcados, posição atual destacada), exigências das
+portas (F e G) e painel de estado com os quatro componentes do modelo mínimo: posição, pistas
+coletadas, portas liberadas e créditos restantes.
+
+**Ações**: Mover (clicar em um sistema vizinho), Desfazer, Reiniciar fase (regra geral).
+
+**Verificações ao mover** (nesta ordem; uma recusa não altera o estado nem consome créditos):
+
+| # | Condição | Mensagem de recusa (exemplo) |
+|---|---|---|
+| M1 | Existe canal entre a posição atual e o destino | "Não há canal entre Arquivo Norte e Unidade Oeste." |
+| M2 | A porta do destino está liberada | "Acesso negado ao Centro de Validação: é preciso a credencial de autenticação." |
+| M3 | Créditos ≥ custo do canal | "Créditos insuficientes: o trajeto custa 1, restam 0." |
+
+Movimento aceito → novo estado: posição = destino, créditos −1, coleta da pista do destino (se
+houver), com mensagem "Pista encontrada na Unidade Leste: credencial de autenticação!".
+
+**Estado já explorado** (seção 7.4): como os créditos sempre diminuem, o estado completo nunca
+se repete. O jogo avisa quando o jogador volta a um vértice **com as mesmas pistas** que já tinha
+nele antes: "Você já esteve no Arquivo Norte com as mesmas pistas e mais créditos. Esse trecho só
+consumiu créditos."
+
+**Sucesso**: entrar em F (exige autenticação) → **Selo da Rota**; exibe caminho percorrido e
+créditos gastos.
+
+**Impasse**: após cada movimento, verifica-se se ainda existe rota até F com os créditos
+restantes. Se não existir: "Não há mais rota até o Centro de Validação com os créditos restantes.
+Use Desfazer ou Reinicie a fase."
+
+**Algoritmo da verificação de impasse: DFS recursiva.** A pergunta é apenas "existe alguma
+rota?". A propriedade que distingue a BFS (menor número de arestas) não tem utilidade aqui — e
+mostrar a rota mais curta entregaria a solução. A DFS pode parar na primeira rota encontrada e
+guarda apenas o caminho atual. Quando não há rota (o impasse de fato), ambas exploram todos os
+estados alcançáveis. Usa as mesmas regras (M1–M3) do modo manual.
+
+- Caso-base 1: posição = F → existe rota.
+- Caso-base 2: créditos esgotados ou estado já visitado na busca → ramo sem saída.
+- Chamada recursiva: para cada movimento válido, testar a partir do novo estado.
+
+### 3.5. Cenários de teste da seção 7.5
+
+O solver e o modo manual devem recusar caminhos que violem as regras. Cenários mínimos:
+
+| Cenário | Caminho tentado | Resultado esperado |
+|---|---|---|
+| T1 — mais curto sem autenticação | A → B → H → F | Recusado em H → F (M2: falta autenticação) |
+| T2 — Arquivo Oeste sem sequência | A → B → H → D → G | Recusado em D → G (M2: falta sequência) |
+| T3 — créditos insuficientes | A → B → C → E → G → D → F | Recusado em D → F (M3: 0 créditos) |
+| T4 — rota leste | A → B → H → D → F | Aceito; 4 créditos |
+| T5 — rota oeste | A → C → E → G → D → F | Aceito; 5 créditos |
