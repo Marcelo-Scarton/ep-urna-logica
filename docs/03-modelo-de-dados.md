@@ -227,8 +227,15 @@ exigência de implementação própria (seção 6.2). `list.pop(0)` custaria O(n
 | Fila | Ponteiros para início (saída) e fim (entrada) | enqueue, dequeue, peek, is_empty |
 | Pilha | Ponteiro para o topo; cada nó aponta para o de baixo | push, pop, peek, is_empty |
 
-Remoção em estrutura vazia não lança exceção inesperada: retorna resultado de ação com
-`ok = False` e mensagem explicativa (seção 6.4).
+Operações (nomes da seção 6.2 do enunciado): `push`/`pop`/`peek`/`is_empty` (pilha) e
+`enqueue`/`dequeue`/`peek` (front)/`is_empty` (fila). Ambas registram `tamanho_maximo`
+(métrica da seção 15.1: tamanho máximo da fila/pilha durante a busca).
+
+**Estrutura vazia** (seção 6.4): `pop`, `dequeue` e `peek` em estrutura vazia lançam
+`EstruturaVaziaError`, uma exceção **prevista e documentada** (não uma falha inesperada). As
+estruturas permanecem genéricas — usadas também por BFS/DFS, onde devolver uma mensagem não faria
+sentido —, e a camada de jogo verifica `is_empty()` antes de remover, transformando o caso em
+resultado de ação com `ok = False` e mensagem ao jogador.
 
 ### 6.2. Lista ligada — duplamente ligada
 
@@ -278,7 +285,10 @@ classificar *repetido* (iguais) ou *colisão* (diferentes).
 
 **Instrumentação** (seções 8.1, 8.3 e 15.1): contadores de rotações por tipo, altura da árvore e
 registro de eventos — cada rotação com tipo, nó envolvido e cópia da árvore antes e depois
-(visualização da Fase 4 e desenhos do relatório).
+(visualização da Fase 4 e desenhos do relatório). O registro de eventos é **opcional**
+(desligado por padrão), pois copiar subárvores tem custo e o solver não precisa dele; os
+contadores funcionam sempre. A inserção informa se a chave já existia e, nesse caso, devolve o
+valor guardado.
 
 **Fora do escopo**: remoção (não exigida; o jogo nunca remove estados do cofre). Registrar como
 limitação no relatório.
