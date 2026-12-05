@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Projeto Urna Lógica ---------------------------------------------------------------
+# uv: .venv já está ignorado acima; uv.lock e .python-version DEVEM ser versionados
+# (fixam as versões exatas de Python e dependências para reprodutibilidade).
+
+# FastHTML: chave secreta das sessões, gerada automaticamente na primeira execução
+.sesskey
+
+# FastHTML/SQLite: bancos locais, caso venham a ser usados
+*.db
+*.db-journal
+
+# macOS
+.DS_Store
