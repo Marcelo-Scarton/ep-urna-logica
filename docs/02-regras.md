@@ -208,11 +208,11 @@ restrições ficam nas portas, não na direção das arestas. 8 vértices e 10 c
 pela seção 7.1).
 
 ```
- A ───── B ───── H ─────── F [aut]
- │     ╱         │         │
- │   ╱           │         │
- │ ╱             │         │
- C               D ────────┘
+ A ───── B ───── H ───── F [aut]
+ │     ╱       ╱ │
+ │   ╱       ╱   │
+ │ ╱       ╱     │
+ C ──────╯       D        (beco: liga-se só a H e G)
  │               │
  E ───────────── G [seq]
 ```
@@ -226,9 +226,13 @@ pela seção 7.1).
 | E | Unidade Oeste | Contém a **pista de sequência** |
 | F | Centro de Validação | Destino; entrada exige autenticação |
 | G | Arquivo Oeste | Entrada exige a pista de sequência |
-| H | Nó de Retransmissão | Atalho até o destino |
+| H | Nó de Retransmissão | Única passagem até o destino; atravessado duas vezes nas rotas leste |
 
-Canais: A–B, A–C, B–C, B–H, H–F, H–D, D–F, C–E, E–G, G–D.
+Canais: A–B, A–C, B–C, B–H, C–H, H–F, H–D, C–E, E–G, G–D.
+
+**Decisão de projeto — D como beco sem saída.** Não há canal D–F: quem coleta a autenticação em D
+precisa voltar por H. Assim, H é visitado **sem** e **com** a autenticação na mesma partida, o que
+produz naturalmente o enigma da Fase 4 ("o estado que parece igual", seção 8.2).
 
 **Regras da seção 7.5 do enunciado** (ambas vêm do enunciado; nenhuma porta extra foi criada):
 - Entrar em **F** exige a pista de autenticação.
@@ -242,12 +246,13 @@ resolvida mantendo os dois: a Unidade Oeste (E) guarda a pista; o Arquivo Oeste 
 | Rota | Canais | Válida? |
 |---|---|---|
 | A → B → H → F | 3 (mais curta) | Não: chega a F sem autenticação |
-| A → B → H → D → F | 4 | Sim — rota leste (mais curta válida) |
-| A → C → E → G → D → F | 5 | Sim — rota oeste (caminho alternativo) |
+| A → B → H → D → H → F | 5 | Sim — rota leste pelo norte (mais curta válida) |
+| A → C → H → D → H → F | 5 | Sim — rota leste pelo sul |
+| A → C → E → G → D → H → F | 6 | Sim — rota oeste (caminho alternativo) |
 | A → B → H → D → G | — | Não: entra em G sem a pista de sequência |
 
-- Bifurcações: A (B/C), B (A/C/H), C (A/B/E), D (F/G/H), H (B/D/F).
-- Ciclos: A–B–C; B–H–D–G–E–C–B; H–D–F.
+- Bifurcações: A (B/C), B (A/C/H), C (A/B/E/H), H (B/C/D/F), D (G/H), E (C/G), G (D/E).
+- Ciclos: A–B–C; B–C–H; C–H–D–G–E–C.
 - A pista de sequência **não é necessária** para vencer: a rota oeste é uma alternativa, e a regra
   do Arquivo Oeste é verificável (ex.: A → B → H → D → G deve ser recusado).
 
@@ -267,9 +272,9 @@ resolvida mantendo os dois: a Unidade Oeste (E) guarda a pista; o Arquivo Oeste 
 
 ### 3.3. Créditos
 
-- O jogador começa a Fase 3 com **5 créditos**; cada travessia de canal custa 1.
-- Rota leste custa 4 e rota oeste custa 5: ambas cabem; qualquer desvio além disso esgota os
-  créditos (ex.: A → B → C → E → G → D → F custa 6).
+- O jogador começa a Fase 3 com **6 créditos**; cada travessia de canal custa 1.
+- Rotas leste custam 5 e a rota oeste custa 6: todas cabem; qualquer desvio além disso esgota os
+  créditos (ex.: A → B → C → E → G → D → H → F custaria 7).
 - Movimentos recusados (porta fechada, canal inexistente) **não** consomem créditos.
 - O Desfazer devolve os créditos do movimento desfeito.
 
@@ -322,6 +327,6 @@ O solver e o modo manual devem recusar caminhos que violem as regras. Cenários 
 |---|---|---|
 | T1 — mais curto sem autenticação | A → B → H → F | Recusado em H → F (M2: falta autenticação) |
 | T2 — Arquivo Oeste sem sequência | A → B → H → D → G | Recusado em D → G (M2: falta sequência) |
-| T3 — créditos insuficientes | A → B → C → E → G → D → F | Recusado em D → F (M3: 0 créditos) |
-| T4 — rota leste | A → B → H → D → F | Aceito; 4 créditos |
-| T5 — rota oeste | A → C → E → G → D → F | Aceito; 5 créditos |
+| T3 — créditos insuficientes | A → B → C → E → G → D → H → F | Recusado em H → F (M3: 0 créditos) |
+| T4 — rota leste | A → B → H → D → H → F | Aceito; 5 créditos |
+| T5 — rota oeste | A → C → E → G → D → H → F | Aceito; 6 créditos |
