@@ -301,12 +301,15 @@ raiz–folha e cada rotação custa O(1) → **O(log n)**.
 1. **Quick Sort**: pivô = **elemento do meio**, partição de **Hoare** e recursão sempre sobre a
    **parte menor** (a maior é tratada em laço).
    - Pivô no primeiro/último elemento degrada para O(n²) com entrada já ordenada ou invertida
-     (casos de teste obrigatórios) e leva a recursão de profundidade n — com 5 000 registros
+     (casos de teste obrigatórios) e leva a recursão de profundidade n — com 2 000 registros
      ultrapassaria o limite de recursão do Python (~1 000).
    - A partição de Lomuto degrada para O(n²) com muitas chaves iguais (ex.: ordenar só por
      `zona`, com 3 valores distintos); a de Hoare distribui bem os iguais.
    - Recursão na parte menor garante profundidade O(log n).
    - Pivô determinístico → comparações e movimentações reproduzíveis para a mesma entrada.
+4. **Chave pré-calculada** (Etapa 6): `Ordenador.ordenar` calcula a chave de cada elemento uma
+   única vez e os algoritmos ordenam pares `(chave, elemento)`. Comparações e movimentações não
+   mudam; o tempo do Bubble com 5 000 registros caiu de ~18 s para ~4 s.
 2. **Bubble Sort** com **parada antecipada**: se uma passada não faz trocas, encerra. Entrada já
    ordenada custa O(n). Troca somente quando estritamente maior (estável).
 3. **Merge Sort** top-down recursivo; em empate, toma primeiro o elemento da metade esquerda

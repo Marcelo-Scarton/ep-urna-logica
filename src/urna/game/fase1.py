@@ -47,15 +47,16 @@ class Fase1:
         self.seed = seed
         self.auditoria = AuditoriaDeOrdem()
         self.lote_original: list[Registro] = gerador.embaralhar(gerador.gerar(tamanho))
-        self.lista: list[Registro] = list(self.lote_original)
-        self.selo = False
+        self.reiniciar()
 
     def reiniciar(self) -> None:
         """Volta ao lote embaralhado original, registros pendentes, sem selo."""
-        self.lista = list(self.lote_original)
+        self.lista: list[Registro] = list(self.lote_original)
         for registro in self.lote_original:
             registro.status = Status.PENDENTE
         self.selo = False
+        self._ordenacoes = 0
+        self._usou_instavel = False
 
     def ordenar(self, campos: tuple[str, ...], algoritmo: str) -> JogadaFase1:
         """Ordena a lista atual pela chave montada pelo jogador e valida o resultado."""
@@ -66,10 +67,12 @@ class Fase1:
         ordenador = ORDENADORES[algoritmo]
         resultado = ordenador.ordenar(self.lista, chave_por_campos(*campos))
         self.lista = resultado.lista
+        self._ordenacoes += 1
+        self._usou_instavel |= not ordenador.estavel
 
         integridade = self.auditoria.validar_integridade(self.lote_original, self.lista)
         ordem = self.auditoria.validar_ordem(self.lista)
-        dica = None if ordem or ordenador.estavel else self._dica_estabilidade(campos, algoritmo)
+        dica = None if ordem else self._dica_estabilidade(campos)
         conquistou = bool(integridade and ordem and not self.selo)
         if conquistou:
             self._conceder_selo()
@@ -101,15 +104,24 @@ class Fase1:
             registro.status = Status.CONFERIDO
         self.selo = True
 
-    def _dica_estabilidade(self, campos: tuple[str, ...], algoritmo: str) -> str | None:
-        """Dica da ÍRIS quando um algoritmo instável desfez a ordem de registros empatados."""
+    def _dica_estabilidade(self, campos: tuple[str, ...]) -> str | None:
+        """Dica da ÍRIS quando a falha pode vir da instabilidade em passadas sucessivas.
+
+        Condições: houve mais de uma ordenação desde o início da fase, algum algoritmo
+        instável foi usado e o primeiro par fora de ordem empatou na chave da última
+        ordenação (ou seja, a ordem entre eles dependia de uma passada anterior). Sem isso,
+        o problema é o critério, e a mensagem de V2 já basta.
+        """
+        if self._ordenacoes < 2 or not self._usou_instavel:
+            return None
         indice = self.auditoria.primeiro_par_fora_de_ordem(self.lista)
-        ultima_chave = chave_por_campos(*campos)
         a, b = self.lista[indice], self.lista[indice + 1]
+        ultima_chave = chave_por_campos(*campos)
         if ultima_chave(a) != ultima_chave(b):
             return None
         nomes = ", ".join(self.CAMPOS_ORDENAVEIS[c] for c in campos)
         return (
-            f"Esses registros empataram na última ordenação ({nomes}), e o "
-            f"{algoritmo.capitalize()} Sort desfez a ordem anterior. Ele não é estável."
+            f"Esses registros empataram na última ordenação ({nomes}), então a ordem entre eles "
+            "dependia das passadas anteriores. Em ordenações sucessivas, só algoritmos estáveis "
+            "preservam essa ordem — e o Quick Sort não é estável."
         )

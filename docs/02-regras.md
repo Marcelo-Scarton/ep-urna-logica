@@ -16,7 +16,7 @@ embaralha o vetor usando a mesma seed.
 | Uso | Tamanho | Motivo |
 |---|---|---|
 | Jogo (o que o jogador vê) | 15 registros | Cabe na tela; o jogador consegue conferir a ordem visualmente. |
-| Medição de desempenho | 100, 1.000 e 5.000 | Torna visível a diferença entre O(n²) e O(n log n). Com 15 registros todos os algoritmos levam < 1 ms. |
+| Medição de desempenho | 100, 500 e 2.000 | Torna visível a diferença entre O(n²) e O(n log n). Com 15 registros todos os algoritmos levam < 1 ms. Revisado na Etapa 6: com 5.000 a medição levava ~20 s (Bubble ~4 s por execução); com 2.000 leva ~3 s e o Bubble ainda é ~65× mais lento que o Merge. |
 | Testes | 0, 1 e casos específicos | Exigidos pela seção 15 (vetor vazio, um registro etc.). |
 
 **Valores dos campos.**
@@ -41,7 +41,7 @@ embaralha o vetor usando a mesma seed.
 
 - Fica disponível na tela **Resultados** do menu principal, por um botão "Executar medição"; o mesmo
   código pode ser chamado por script para gerar as tabelas do relatório.
-- Para cada tamanho (100, 1.000, 5.000), os três algoritmos recebem **cópias do mesmo vetor
+- Para cada tamanho (100, 500, 2.000), os três algoritmos recebem **cópias do mesmo vetor
   embaralhado** (mesma seed), para a comparação ser justa.
 - **Tempo**: cada combinação tamanho × algoritmo é executada **5 vezes**; informa-se a média
   (seção 15.1: registrar o número de repetições).
@@ -100,9 +100,12 @@ independentemente do critério escolhido pelo jogador.
 **Falha em V2** → mensagem com o **primeiro** par fora de ordem e o campo responsável.
 Ex.: "Lote recusado. Posições 4 e 5: ambos na zona 2, mas a seção 3 aparece antes da seção 1."
 
-**Dica de estabilidade** → quando a última ordenação usou Quick Sort e o par fora de ordem
-empatou no campo daquela ordenação: "Esses registros empataram na última ordenação, e o Quick
-Sort desfez a ordem anterior. Ele não é estável."
+**Dica de estabilidade** → quando (1) houve mais de uma ordenação desde o início da fase
+(passadas sucessivas), (2) algum algoritmo instável foi usado nelas e (3) o primeiro par fora de
+ordem empatou na chave da última ordenação: "Esses registros empataram na última ordenação
+(zona), então a ordem entre eles dependia das passadas anteriores. Em ordenações sucessivas, só
+algoritmos estáveis preservam essa ordem — e o Quick Sort não é estável." Na primeira ordenação
+(lista embaralhada), um par empatado indica critério incompleto, não instabilidade — sem dica.
 
 **Sempre exibido** após uma ordenação: lista resultante, algoritmo, número de comparações,
 número de movimentações e tempo.

@@ -141,3 +141,47 @@ def test_v2_aponta_primeiro_par_e_campo_responsavel(a, b, trecho):
     assert not resultado
     assert "Posições 2 e 3" in resultado.mensagem
     assert trecho in resultado.mensagem
+
+
+# --- Estabilidade: os três algoritmos no enigma -------------------------------------------
+
+
+@pytest.mark.parametrize("algoritmo", ["bubble", "merge", "quick"])
+def test_chave_composta_funciona_com_qualquer_algoritmo(algoritmo):
+    fase = Fase1(seed=42)
+    assert fase.ordenar(AUDITORIA, algoritmo).ordem
+    assert fase.selo
+
+
+@pytest.mark.parametrize("algoritmo", ["bubble", "merge"])
+def test_passadas_sucessivas_funcionam_com_algoritmos_estaveis(algoritmo):
+    fase = Fase1(seed=42)
+    for campo in ("timestamp", "secao", "zona"):
+        jogada = fase.ordenar((campo,), algoritmo)
+    assert jogada.ordem and jogada.dica is None
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_quick_em_passadas_sucessivas_falha_e_iris_explica(seed):
+    fase = Fase1(seed)
+    for campo in ("timestamp", "secao", "zona"):
+        jogada = fase.ordenar((campo,), "quick")
+    assert not jogada.ordem
+    assert "não é estável" in jogada.dica
+    assert not fase.selo
+
+
+def test_dica_nao_aparece_para_criterio_simplesmente_incompleto():
+    """Ordenar só por zona com Quick: o erro é o critério, não a instabilidade."""
+    jogada = Fase1(seed=42).ordenar(("zona",), "quick")
+    assert not jogada.ordem
+    assert jogada.dica is None
+
+
+def test_dica_nao_aparece_sem_algoritmo_instavel():
+    """Passadas sucessivas só com algoritmos estáveis, mas critério errado: sem dica."""
+    fase = Fase1(seed=42)
+    fase.ordenar(("opcao",), "bubble")
+    jogada = fase.ordenar(("zona",), "merge")
+    assert not jogada.ordem
+    assert jogada.dica is None
