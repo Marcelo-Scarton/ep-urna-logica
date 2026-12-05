@@ -330,3 +330,60 @@ O solver e o modo manual devem recusar caminhos que violem as regras. Cenários 
 | T3 — créditos insuficientes | A → B → C → E → G → D → H → F | Recusado em H → F (M3: 0 créditos) |
 | T4 — rota leste | A → B → H → D → H → F | Aceito; 5 créditos |
 | T5 — rota oeste | A → C → E → G → D → H → F | Aceito; 6 créditos |
+
+## Fase 4 — O Cofre dos Estados
+
+### 4.1. Objetivo e dinâmica
+
+Na história, a ÍRIS tenta percorrer sozinha o mapa da Fase 3 e se perde, examinando repetidamente
+as mesmas situações. O jogador organiza a **memória** dela (o cofre = árvore AVL de estados
+visitados) escolhendo a **chave de estado**. O erro de uma chave incompleta é descoberto pela
+consequência, não apenas explicado.
+
+### 4.2. Montagem da chave
+
+O jogador marca os componentes da chave: posição, pistas, créditos, portas liberadas.
+
+### 4.3. Exploração da ÍRIS
+
+- Algoritmo: **BFS** sobre o espaço de estados, no mapa da Fase 3, a partir de A com 6 créditos,
+  usando as mesmas regras M1–M3 do modo manual. Com custo uniforme, a BFS explora em níveis e
+  torna previsível o que o jogador observa; a DFS fica para a comparação no solver (Fase 5).
+- Para cada estado gerado, a ÍRIS gera a chave com os componentes escolhidos e **busca** no cofre:
+
+| Resultado da busca | Classificação | Ação |
+|---|---|---|
+| Chave não encontrada | Estado novo | Insere no cofre e o enfileira para expansão |
+| Chave encontrada, estado guardado idêntico | **Repetido** | Descarta (não expande de novo) |
+| Chave encontrada, estado guardado diferente | **Colisão** | Descarta — dois estados distintos receberam a mesma chave |
+
+- Cada nó do cofre guarda a chave **e** o estado completo, o que permite detectar colisões mesmo
+  quando, por sorte, a rota ainda é encontrada.
+- Controles: "Próximo passo" e "Executar tudo".
+- Exibição: fila da BFS, estado atual, chave, resultado da busca, árvore AVL (chave, altura e
+  fator de balanceamento de cada nó), registro de rotações (tipo e nó) e contadores (inseridos,
+  repetidos, colisões, rotações, altura).
+
+### 4.4. Resultado por tipo de chave
+
+| Chave | Resultado esperado |
+|---|---|
+| Só posição | Falha: (H, {}, 4) entra no cofre antes; (H, {aut}, 2) colide e é descartado → "Não encontrei rota." |
+| Posição + créditos | Colisões entre estados com e sem pistas |
+| Posição + pistas | Rota encontrada, mas com colisões entre estados com créditos diferentes ("Tive sorte") |
+| **Posição + pistas + créditos** | Rota encontrada, **0 colisões**, repetidos descartados |
+| Acima + portas | Mesmo resultado; a ÍRIS comenta que portas não acrescentam distinção (são derivadas das pistas) |
+
+Este é o enigma da seção 8.2: no mesmo vértice H, com e sem a autenticação, os estados permitem
+ações diferentes e não podem compartilhar a chave.
+
+### 4.5. Consulta ao cofre (seção 8.3)
+
+Após uma exploração bem-sucedida, a ÍRIS pede que o jogador busque **um estado visitado** e **um
+estado nunca visitado**. O jogador monta o estado (posição, pistas, créditos) e a tela destaca o
+caminho percorrido na árvore até "encontrado" ou "não encontrado".
+
+### 4.6. Sucesso
+
+Exploração com rota encontrada **e** 0 colisões, **mais** as duas buscas (existente e inexistente)
+→ **Selo da Memória**. Tentativas ilimitadas; cada nova exploração recomeça com o cofre vazio.
