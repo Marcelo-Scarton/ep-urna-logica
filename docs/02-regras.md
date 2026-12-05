@@ -387,3 +387,169 @@ caminho percorrido na árvore até "encontrado" ou "não encontrado".
 
 Exploração com rota encontrada **e** 0 colisões, **mais** as duas buscas (existente e inexistente)
 → **Selo da Memória**. Tentativas ilimitadas; cada nova exploração recomeça com o cofre vazio.
+
+## Fase 5 — A Auditoria Final
+
+Pipeline encadeado (ver `01-escopo-e-narrativa.md`, seção 4.1): o resultado de cada passo
+alimenta o próximo.
+
+### 5.1. Do lote às evidências
+
+1. **Seleção do lote**: o jogador escolhe uma zona (1, 2 ou 3); o lote tem cerca de 10 registros
+   dessa zona, gerados pela seed.
+2. **Organização**: ordenação pela chave composta (mecânica da Fase 1). Ao validar, o jogo
+   **confere** cada registro e marca como `DIVERGENTE` os registros problemáticos; os demais passam
+   a `CONFERIDO`.
+3. **Registros problemáticos** — efeitos técnicos da Falha de Sincronização, nunca indício de
+   fraude (a narrativa afirma que nenhum registro foi necessariamente alterado):
+
+| Divergência | Explicação na história | Evidência resultante |
+|---|---|---|
+| Identificador duplicado | A falha reenviou um pacote, gerando cópia do mesmo registro | Assinatura **inválida** (a segunda ocorrência é cópia espúria) → quarentena |
+| Opção inexistente (fora de 1–5) | O código da opção foi corrompido na transmissão | Assinatura **válida** (registro autêntico, conteúdo a documentar) → custódia |
+
+4. **Evidências**: cada registro divergente vira uma evidência, com horário do lacre = `timestamp`
+   do registro e assinatura conforme a tabela.
+5. **Fila da triagem**: as evidências entram na fila na ordem resultante da ordenação (seção →
+   horário). Como a custódia exige ordem de horário (R2), evidências de seções diferentes chegam
+   "fora de hora" e a pilha temporária se torna necessária (mecânica da Fase 2).
+
+- A sequência de custódia **varia com a seed**: não há resposta fixa no código (seção 9.1).
+- O caso "identificadores repetidos — rejeitar ou tratar" (seção 15) é **tratado** como
+  divergência.
+- O gerador controla a quantidade de divergências (ex.: 3 opções inexistentes e 1 duplicado) para
+  a triagem ser sempre jogável.
+
+### 5.2. Das evidências ao mapa
+
+- **Cenários de comparação** (seção 9.1): o mapa da Fase 3 (8 vértices) é o **cenário 1**; a
+  Fase 5 usa um mapa maior (~12 vértices), o **cenário 2**.
+- **Laudos**: o mapa da Fase 5 tem uma Unidade de Seção para cada seção da zona (S1–S4); ao
+  entrar nela, o jogador coleta o laudo da seção.
+- **Regra de acesso ao Centro de Validação**: exige o laudo de **cada seção que possui evidência
+  na custódia**. As seções exigidas variam com a seed, portanto o solver precisa de fato buscar.
+- **Espaço de estados**: cresce com o número de seções exigidas (combinações de laudos
+  coletados) — base para discutir o efeito das condições adicionais (seção 9.1).
+- **Créditos calculados**: ao montar a fase, uma BFS calcula o custo mínimo da rota válida; o
+  jogador recebe esse custo **+ 2** de folga. Garante solução e usa o solver como verificador.
+- Mantém-se da Fase 3: regras M1–M3, Desfazer, detecção de impasse por DFS recursiva.
+
+### 5.3. Mapa da Fase 5 (cenário 2)
+
+```
+            S1 ──── RN ──── S2
+            │        │       │
+ A ──────── RO ───── H ───── RL ──── F
+ │          │        │       │
+ B ──────── S3 ──── RS ──── S4
+```
+
+| Vértice | Sistema | Papel |
+|---|---|---|
+| A | Central de Auditoria | Partida |
+| F | Centro de Validação | Destino; exige os laudos das seções com evidência na custódia |
+| S1–S4 | Unidades das Seções 1 a 4 | Cada uma contém o laudo da sua seção |
+| RO / RL | Roteadores Oeste / Leste | Entrada e saída da rede |
+| RN / RS | Roteadores Norte / Sul | Ligam as seções ao núcleo |
+| H | Nó de Retransmissão Central | Núcleo da rede |
+| B | Arquivo de Backup | Acesso alternativo pelo sul |
+
+16 canais: A–RO, A–B, RO–H, H–RL, RL–F, RO–S1, RO–S3, RL–S2, RL–S4, RN–S1, RN–S2, RN–H, RS–S3,
+RS–S4, RS–H, B–S3.
+
+- Simetria norte/sul e oeste/leste: toda combinação de seções exigidas tem solução e várias rotas.
+- O atalho A → RO → H → RL → F (custo 4) é sempre inválido (nenhum laudo).
+- Exemplo com seções 1 e 3 exigidas: A → RO → S1 → RO → S3 → RS → H → RL → F (8) ou
+  A → B → S3 → RO → S1 → RN → H → RL → F (8).
+- Laudos **não** são ocultos: as Unidades de Seção são identificadas; o desafio é planejar a rota
+  que coleta todos os laudos exigidos com os créditos disponíveis.
+- Única condição de acesso: entrar em F. Não há outras portas.
+
+### 5.4. Solver (modo automático)
+
+O **modo automático** (seção 1.1 do enunciado) é o sistema buscando sozinho a solução com BFS e
+DFS. Aparece em dois lugares, com o mesmo código:
+
+- **Menu "Resolver"** (RF01): independente da campanha; permite demonstrar o solver sem jogar.
+- **Final da Fase 5**: o jogo **valida** a rota feita manualmente pelo jogador (refazendo cada
+  movimento pelas mesmas funções de regra) e **executa** o modo automático no mesmo cenário, para
+  comparar ("Sua rota custou 9 créditos. Minha BFS encontrou uma de 8, e a DFS uma de 10.").
+  Atende à seção 9.1: solução encontrada ou validada pelo solver; jogo manual e solver
+  demonstrados.
+
+**Algoritmos.**
+
+| | BFS | DFS |
+|---|---|---|
+| Implementação | Iterativa, com a fila própria | Recursiva |
+| Estados visitados | AVL com chave completa (posição, pistas, créditos) | A mesma AVL |
+| Parada | Ao encontrar F com as condições atendidas | Na primeira solução encontrada |
+| Garantia | Menor número de travessias (= menor custo, pois o custo é uniforme) | Apenas uma solução válida |
+
+DFS recursiva (seção 9.2):
+- Caso-base de sucesso: posição = F com as condições de acesso atendidas.
+- Caso-base de falha: sem créditos, ou estado já presente no cofre.
+- Chamadas recursivas: uma para cada movimento válido.
+
+A DFS para na primeira solução porque o objetivo é provar que **existe** trilha consistente; a BFS
+já fornece a rota mais curta para comparação (seção 9.2 admite não explorar todas as
+possibilidades, com justificativa).
+
+**Métricas por execução** (seções 9.1 e 15.1): caminho e custo; estados explorados; tamanho
+máximo da fila (BFS) ou profundidade máxima da recursão (DFS); tempo; altura da AVL e número de
+rotações.
+
+**Árvore de busca** (seção 9.2): cada estado explorado é registrado com o estado pai e a ação que o
+gerou. Exibição em formato recuado, com nós expansíveis e o caminho da solução destacado.
+
+### 5.5. Cenários de comparação
+
+| | Cenário 1 | Cenário 2 |
+|---|---|---|
+| Mapa | Fase 3 | Fase 5 |
+| Vértices / canais | 8 / 10 | 12 / 16 |
+| Condições | 2 pistas; portas em F e G | Até 4 laudos, conforme as seções exigidas |
+| Créditos | 6 (fixo) | Custo mínimo + 2 (calculado por BFS) |
+| Varia? | Não | Sim, conforme as seções exigidas |
+
+Variações do cenário 2 para discutir o efeito das condições adicionais: 2a (1 seção exigida),
+2b (2 seções), 2c (4 seções).
+
+**Configuração no menu "Resolver"**: o usuário escolhe o cenário; no cenário 2, marca diretamente
+as seções exigidas (padrão) ou informa uma seed, que gera lote, divergências e seções exigidas
+(para reproduzir uma partida).
+
+### 5.6. Relatório de consistência e veredito
+
+**Conteúdo.**
+
+| Seção | Conteúdo |
+|---|---|
+| 1. Lote | Zona, seed, total de registros, conferidos e divergentes (por tipo) |
+| 2. Totais por opção | Contagem dos registros **conferidos** por opção, na ordem do código (1 a 5), **sem ranking** e sem destacar opção alguma (neutralidade — seção 1 do enunciado) |
+| 3. Evidências | Lista de custódia (ordem de horário) e quarentena |
+| 4. Rota | Caminho do jogador, créditos gastos, laudos coletados, resultado da validação |
+| 5. Solver | Tabela BFS × DFS: caminho, custo, estados explorados, tempo, AVL |
+| 6. Veredito | "Trilha consistente" ou "inconsistente", com a lista de verificações |
+
+**Ordenação no relatório** (seção 9.3): Merge Sort próprio (estável, O(n log n)) para ordenar a
+quarentena por horário e a tabela do solver por estados explorados.
+
+**Verificações do veredito** (refeitas do zero pelas mesmas regras):
+
+| # | Verificação |
+|---|---|
+| C1 | Integridade da ordenação (V1) |
+| C2 | Todos os registros problemáticos marcados como `DIVERGENTE`; nenhum registro correto marcado |
+| C3 | Custódia contém todas as evidências válidas, em ordem de horário (R1, R2) |
+| C4 | Quarentena contém todas as evidências inválidas |
+| C5 | Rota do jogador válida pelas regras (refeita movimento a movimento) |
+| C6 | Conferidos + divergentes = total do lote |
+
+**Sucesso**: C1–C6 verdadeiras → "Trilha consistente" → **Selo da Verificação** e abertura do
+**Cofre de Verificação** (fim do jogo).
+
+**Observação**: como o jogo recusa ações inválidas ao longo do caminho, o veredito tende a ser
+"consistente" sempre que o jogador chega ao fim. O valor do relatório está na **reverificação
+independente**, que demonstra que o resultado decorre das regras e não de resposta
+pré-programada (seção 9 do enunciado).
