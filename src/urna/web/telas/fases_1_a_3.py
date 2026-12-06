@@ -8,6 +8,7 @@ from urna.game.jogo import Jogo
 from urna.web.componentes import iris, pagina, selo_conquistado, titulo_da_fase
 from urna.web.narrativa import ABERTURAS_DAS_FASES
 from urna.web.paineis import (
+    criterios_de_ordenacao,
     formulario_ordenacao,
     painel_mapa,
     painel_triagem,
@@ -34,7 +35,7 @@ def tela_fase1(jogo: Jogo, jogada=None):
         "Fase 1",
         titulo_da_fase(1),
         iris(*ABERTURAS_DAS_FASES[1]),
-        formulario_ordenacao("/fase1/ordenar"),
+        formulario_ordenacao("/fase1/ordenar", fase.organizador),
         resultado_ordenacao(jogada),
         selo_ou_nada(jogo, 1),
         H2("Lote de registros"),
@@ -52,6 +53,12 @@ def get(session):
 def post(session, criterio1: str = "", criterio2: str = "", criterio3: str = "", algoritmo: str = ""):
     campos = tuple(c for c in (criterio1, criterio2, criterio3) if c)
     return com_fase(session, 1, lambda jogo: tela_fase1(jogo, jogo.fase1.ordenar(campos, algoritmo)))
+
+
+@rotas("/ordenacao/criterios")
+def get(criterio1: str = "", criterio2: str = "", criterio3: str = ""):
+    """Seletores de critério redesenhados a cada mudança (Fases 1 e 5): sem campos repetidos."""
+    return criterios_de_ordenacao((criterio1, criterio2, criterio3))
 
 
 # --- Fase 2 ------------------------------------------------------------------------------------

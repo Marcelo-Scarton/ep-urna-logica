@@ -90,7 +90,7 @@ def etapa_lote(fase: Fase5, retorno):
 def etapa_organizacao(fase: Fase5, jogada):
     return Div(
         iris(FASE5_ETAPAS["ORGANIZACAO"]),
-        formulario_ordenacao("/fase5/ordenar"),
+        formulario_ordenacao("/fase5/ordenar", fase.organizador),
         resultado_ordenacao(jogada),
         H2(f"Lote da zona {fase.zona}"),
         tabela_registros(fase.organizador.lista),

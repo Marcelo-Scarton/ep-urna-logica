@@ -22,7 +22,7 @@ class Jogo:
     SEED_PADRAO = 42
     SELOS = ("Selo da Ordem", "Selo da Custódia", "Selo da Rota", "Selo da Memória", "Selo da Verificação")
 
-    CODINOME_PADRAO = "Analista"
+    CODINOME_PADRAO = "Sentinela"
 
     def __init__(self, seed: int = SEED_PADRAO, codinome: str = CODINOME_PADRAO) -> None:
         self.codinome = codinome.strip() or self.CODINOME_PADRAO

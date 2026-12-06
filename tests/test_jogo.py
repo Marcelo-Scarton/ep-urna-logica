@@ -54,4 +54,4 @@ def test_reiniciar_jogo_mantem_a_seed_se_nao_informada():
 
 def test_codinome():
     assert Jogo(codinome="  Corvo ").codinome == "Corvo"
-    assert Jogo(codinome="   ").codinome == "Analista"
+    assert Jogo(codinome="   ").codinome == Jogo.CODINOME_PADRAO != "Analista"  # evita "Analista Analista"

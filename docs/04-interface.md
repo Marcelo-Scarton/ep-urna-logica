@@ -36,7 +36,9 @@ e reinício; a narrativa deve ajudar a entender as regras.
 - **Barra da partida (RF02)**: analista, seed, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
 - **Sair**: confirma antes de encerrar a partida.
 - **Fase 1**: tabela do lote, critério (até 3 campos) e algoritmo; métricas, V1, V2 e dica de
-  estabilidade.
+  estabilidade. Os seletores de critério são dinâmicos (htmx, rota `/ordenacao/criterios`): um
+  campo escolhido some dos outros seletores e cada critério só abre depois do anterior; o
+  formulário mantém a última escolha. Sem JavaScript, o servidor recusa campos repetidos.
 - **Fase 2**: fila, pilha, custódia e quarentena como cartões; seis ações (incluindo Desfazer, com
   o tamanho do histórico); mensagens de recusa e de impasse.
 - **Fase 3**: mapa, painel com os quatro componentes do estado (seção 7.3), caminho, Desfazer;

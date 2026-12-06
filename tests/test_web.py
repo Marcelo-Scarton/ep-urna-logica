@@ -1,12 +1,15 @@
 """Testes da interface web: rotas, acesso às fases e uma campanha completa pelo navegador
 (sem servidor real, com o cliente de testes do Starlette)."""
 
+import re
+
 import pytest
 from starlette.testclient import TestClient
 
 from urna.game.solver import Solver
 from urna.game.triagem import RegrasDeCustodia
 from urna.web.app import app
+from urna.web.paineis import normalizar_criterios
 from urna.web.sessao import jogos
 
 AUDITORIA = {"criterio1": "zona", "criterio2": "secao", "criterio3": "timestamp", "algoritmo": "merge"}
@@ -204,3 +207,43 @@ def test_sair_pede_confirmacao_antes_de_encerrar(cliente):
 def test_reiniciar_fase_pede_confirmacao(cliente):
     nova_partida(cliente)
     assert 'hx-confirm="Reiniciar a fase atual?' in cliente.get("/fase1").text
+
+
+# --- Formulário de ordenação: critérios dinâmicos e escolha preservada ------------------------------
+
+
+def opcoes_do_seletor(html: str, nome: str) -> list[str]:
+    trecho = re.search(rf'<select name="{nome}"[^>]*>(.*?)</select>', html, re.S).group(1)
+    return re.findall(r'<option value="([^"]*)"', trecho)
+
+
+def test_criterio_usado_nao_aparece_nos_outros_seletores(cliente):
+    html = cliente.get("/ordenacao/criterios", params={"criterio1": "zona", "criterio2": "secao"}).text
+    assert "zona" in opcoes_do_seletor(html, "criterio1") and "secao" not in opcoes_do_seletor(html, "criterio1")
+    assert "secao" in opcoes_do_seletor(html, "criterio2") and "zona" not in opcoes_do_seletor(html, "criterio2")
+    assert {"zona", "secao"}.isdisjoint(opcoes_do_seletor(html, "criterio3"))
+
+
+def test_criterio_so_abre_depois_do_anterior(cliente):
+    html = cliente.get("/ordenacao/criterios", params={"criterio1": "zona"}).text
+    assert re.search(r'<select name="criterio2"(?![^>]*disabled)', html)
+    assert re.search(r'<select name="criterio3"[^>]*disabled', html)
+
+
+def test_repeticao_e_lacunas_sao_normalizadas():
+    assert normalizar_criterios(("zona", "", "zona", "secao")) == ("zona", "secao")
+    assert normalizar_criterios(("invalido", "timestamp")) == ("timestamp",)
+
+
+def test_formulario_mantem_a_ultima_escolha(cliente):
+    nova_partida(cliente)
+    html = cliente.post("/fase1/ordenar", data={"criterio1": "secao", "criterio2": "zona", "algoritmo": "merge"}).text
+    assert re.search(r'<option value="secao" selected', html)
+    assert re.search(r'<option value="zona" selected', html)
+    assert re.search(r'<option value="merge" selected', html)
+
+
+def test_sem_escolha_o_primeiro_campo_ja_conta_como_escolhido(cliente):
+    html = cliente.get("/ordenacao/criterios").text
+    assert opcoes_do_seletor(html, "criterio2") == ["", "secao", "timestamp", "opcao", "id_registro"]
+    assert re.search(r'<select name="criterio2"(?![^>]*disabled)', html)

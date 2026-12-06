@@ -185,3 +185,11 @@ def test_dica_nao_aparece_sem_algoritmo_instavel():
     jogada = fase.ordenar(("zona",), "merge")
     assert not jogada.ordem
     assert jogada.dica is None
+
+
+def test_organizador_guarda_a_ultima_escolha_mesmo_recusada():
+    fase = Fase1(seed=42)
+    fase.ordenar(("zona", "zona"), "bubble")
+    assert fase.organizador.ultima_escolha == (("zona", "zona"), "bubble")
+    fase.reiniciar()
+    assert fase.organizador.ultima_escolha == ((), "")

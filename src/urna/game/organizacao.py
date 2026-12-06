@@ -51,11 +51,13 @@ class OrganizadorDeLote:
 
     def reiniciar(self) -> None:
         self.lista: list[Registro] = list(self.lote_original)
+        self.ultima_escolha: tuple[tuple[str, ...], str] = ((), "")  # (campos, algoritmo) tentados por último
         self._ordenacoes = 0
         self._usou_instavel = False
 
     def ordenar(self, campos: tuple[str, ...], algoritmo: str) -> JogadaOrdenacao:
         """Ordena a lista atual pela chave montada pelo jogador e valida o resultado."""
+        self.ultima_escolha = (tuple(campos), algoritmo)
         escolha = self.validar_escolha(campos, algoritmo)
         if not escolha:
             return JogadaOrdenacao(acao=escolha)

@@ -67,24 +67,48 @@ def tabela_registros(registros: list[Registro]):
     return tabela(("#", "Identificador", "Zona", "Seção", "Opção", "Horário", "Situação"), linhas, classes)
 
 
-def formulario_ordenacao(url: str):
-    def seletor(nome: str, obrigatorio: bool):
-        vazio = [] if obrigatorio else [Option("(nenhum)", value="")]
-        campos = [Option(rotulo, value=campo) for campo, rotulo in OrganizadorDeLote.CAMPOS_ORDENAVEIS.items()]
-        return Select(*vazio, *campos, name=nome)
-
-    algoritmos = [Option(f"{nome.capitalize()} Sort", value=nome) for nome in ORDENADORES]
+def formulario_ordenacao(url: str, organizador: OrganizadorDeLote):
+    """Critérios e algoritmo, já preenchidos com a última escolha do jogador."""
+    campos, algoritmo = organizador.ultima_escolha
+    algoritmos = [Option(f"{nome.capitalize()} Sort", value=nome, selected=nome == algoritmo) for nome in ORDENADORES]
     return Div(H3("Ordenar o lote"), formulario(
         url,
         Div(
-            Label("1º critério", seletor("criterio1", True)),
-            Label("2º critério", seletor("criterio2", False)),
-            Label("3º critério", seletor("criterio3", False)),
+            criterios_de_ordenacao(campos),
             Label("Algoritmo", Select(*algoritmos, name="algoritmo")),
             Button("Ordenar", cls="principal"),
             cls="linha-form",
         ),
     ), cls="painel")
+
+
+def criterios_de_ordenacao(campos: tuple[str, ...] = ()):
+    """Os três seletores de critério. Um campo já usado não aparece nos outros seletores, e um
+    critério só fica disponível depois do anterior. A cada mudança, o htmx pede ao servidor os
+    seletores redesenhados (rota ``/ordenacao/criterios``); sem JavaScript, o servidor recusa
+    campos repetidos ao ordenar."""
+    # Sem escolha, o 1º seletor mostra o primeiro campo: ele já conta como escolhido.
+    escolhidos = normalizar_criterios(campos) or (next(iter(OrganizadorDeLote.CAMPOS_ORDENAVEIS)),)
+    seletores = []
+    for i in range(OrganizadorDeLote.MAX_CRITERIOS):
+        atual = escolhidos[i] if i < len(escolhidos) else ""
+        usados_nos_outros = set(escolhidos) - {atual}
+        opcoes = [] if i == 0 else [Option("(nenhum)", value="")]
+        opcoes += [Option(rotulo, value=campo, selected=campo == atual)
+                   for campo, rotulo in OrganizadorDeLote.CAMPOS_ORDENAVEIS.items() if campo not in usados_nos_outros]
+        bloqueado = i > len(escolhidos)  # só abre depois que o critério anterior foi escolhido
+        seletores.append(Label(f"{i + 1}º critério", Select(*opcoes, name=f"criterio{i + 1}", disabled=bloqueado)))
+    return Div(*seletores, id="criterios", cls="criterios", hx_get="/ordenacao/criterios",
+               hx_trigger="change", hx_target="this", hx_swap="outerHTML", hx_include="this")
+
+
+def normalizar_criterios(campos) -> tuple[str, ...]:
+    """Campos válidos, na ordem, sem vazios nem repetições: ("zona", "", "zona", "secao") → ("zona", "secao")."""
+    resultado: list[str] = []
+    for campo in campos:
+        if campo in OrganizadorDeLote.CAMPOS_ORDENAVEIS and campo not in resultado:
+            resultado.append(campo)
+    return tuple(resultado[: OrganizadorDeLote.MAX_CRITERIOS])
 
 
 def resultado_ordenacao(jogada: JogadaOrdenacao | None):
