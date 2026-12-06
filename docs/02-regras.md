@@ -462,6 +462,8 @@ RS–S4, RS–H, B–S3.
 
 - Simetria norte/sul e oeste/leste: toda combinação de seções exigidas tem solução e várias rotas.
 - O atalho A → RO → H → RL → F (custo 4) é sempre inválido (nenhum laudo).
+- Custo mínimo calculado pela BFS (Etapa 8): 6 para qualquer seção isolada e para {1, 2} e
+  {3, 4}; 8 para {1, 3}, {1, 4}, {2, 3} e trios; 10 com as quatro seções.
 - Exemplo com seções 1 e 3 exigidas: A → RO → S1 → RO → S3 → RS → H → RL → F (8) ou
   A → B → S3 → RO → S1 → RN → H → RL → F (8).
 - Laudos **não** são ocultos: as Unidades de Seção são identificadas; o desafio é planejar a rota

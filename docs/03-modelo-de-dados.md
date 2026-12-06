@@ -196,6 +196,10 @@ das 5 repetições, comparações e movimentações.
 
 ### 5.3. Resultado de busca
 
+Implementado na Etapa 8 como `ResultadoExploracao` (`src/urna/core/busca.py`; o nome evita
+confusão com o resultado da busca na AVL). Além dos campos abaixo, registra `ordem_visita` (RF07).
+`custo`, `estados_explorados` e `acoes` são calculados. Os campos da AVL entram na Etapa 9.
+
 | Campo | Tipo | Exemplo |
 |---|---|---|
 | `algoritmo` | `str` | `"bfs"` |
