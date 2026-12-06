@@ -21,26 +21,30 @@ class Estado:
     creditos: int = 0
 
     COMPONENTES_CHAVE = ("posicao", "pistas", "creditos")
+    COMPONENTES_POSSIVEIS = ("posicao", "pistas", "creditos", "portas")
 
     def portas_liberadas(self, grafo: Grafo) -> frozenset[str]:
         """Vértices com porta cuja exigência já está atendida (calculado, não armazenado)."""
         return frozenset(v.id for v in grafo.vertices() if v.exige and v.exige <= self.pistas)
 
-    def chave(self, componentes: tuple[str, ...] = COMPONENTES_CHAVE) -> tuple:
+    def chave(self, componentes: tuple[str, ...] = COMPONENTES_CHAVE, grafo: Grafo | None = None) -> tuple:
         """Chave canônica para a AVL, só com os ``componentes`` pedidos (Fase 4).
 
-        Pistas viram tupla em ordem alfabética (o conjunto não tem ordem); créditos continuam
-        inteiros (em texto, "10" < "2").
+        Pistas e portas viram tuplas em ordem alfabética (o conjunto não tem ordem); créditos
+        continuam inteiros (em texto, "10" < "2"). ``portas`` é derivado das pistas e exige o
+        ``grafo``; aceito para o jogador constatar que ele não acrescenta distinção.
         """
-        valores = {
-            "posicao": self.posicao,
-            "pistas": tuple(sorted(self.pistas)),
-            "creditos": self.creditos,
-        }
-        invalidos = [c for c in componentes if c not in valores]
-        if invalidos or not componentes:
+        if not componentes or any(c not in self.COMPONENTES_POSSIVEIS for c in componentes):
             raise ValueError(f"Componentes de chave inválidos: {componentes!r}.")
-        return tuple(valores[c] for c in componentes)
+        if "portas" in componentes and grafo is None:
+            raise ValueError("O componente 'portas' exige o grafo.")
+        valores = {
+            "posicao": lambda: self.posicao,
+            "pistas": lambda: tuple(sorted(self.pistas)),
+            "creditos": lambda: self.creditos,
+            "portas": lambda: tuple(sorted(self.portas_liberadas(grafo))),
+        }
+        return tuple(valores[c]() for c in componentes)
 
 
 @dataclass(frozen=True)

@@ -187,6 +187,11 @@ mais recente e reverte seu efeito.
 - **Impasse**: existe evidência válida ainda não processada (na fila ou na pilha) com horário
   anterior ao da última evidência da custódia. O jogo avisa: "Impasse: E2 (17:05) não poderá mais
   entrar na custódia. Use Desfazer ou Reinicie a fase."
+- **Impasse na pilha** (acrescentado na implementação): uma evidência válida está **sob** outra
+  válida de horário posterior. A de baixo precisa entrar primeiro, mas só sai da pilha depois da
+  de cima — nenhuma sequência de ações resolve. Ex.: guardar E2 e depois E4 na pilha.
+- **Desfazer de ações da fila**: a fila não permite inserir na frente (FIFO); para devolver a
+  evidência à frente, a fila é reconstruída com ela primeiro — O(n), com n ≤ 10.
 
 **Exemplo de solução** (deduzida pelas regras, não codificada): E1 → pilha; E2 → custódia;
 E3 → quarentena; E4 → custódia; E1 (pilha) → custódia; E5 → quarentena; E6 → custódia.
@@ -424,8 +429,15 @@ alimenta o próximo.
 - A sequência de custódia **varia com a seed**: não há resposta fixa no código (seção 9.1).
 - O caso "identificadores repetidos — rejeitar ou tratar" (seção 15) é **tratado** como
   divergência.
-- O gerador controla a quantidade de divergências (ex.: 3 opções inexistentes e 1 duplicado) para
-  a triagem ser sempre jogável.
+- O gerador controla a quantidade de divergências (3 opções inexistentes e 1 duplicado em 10
+  registros) para a triagem ser sempre jogável.
+- **Implementação (lógica das fases)**:
+  - A cópia duplicada tem o mesmo identificador e os mesmos dados, com horário alguns segundos
+    depois (o pacote reenviado). Na conferência, o registro de menor horário é o autêntico.
+  - Com uma única pilha de espera, a triagem não tem solução se as válidas chegarem no padrão
+    "médio, maior, menor" de horário (permutação 2-3-1). O jogo gera o lote da seed e, se ele
+    cair nesse caso, gera o próximo (tentativa 1, 2…) — reproduzível pela seed.
+  - V1 compara a **contagem** de cada identificador, para preservar a duplicata legítima.
 
 ### 5.2. Das evidências ao mapa
 

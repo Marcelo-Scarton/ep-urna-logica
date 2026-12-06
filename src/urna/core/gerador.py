@@ -17,6 +17,7 @@ class GeradorDeLotes:
     ZONAS = 3
     SECOES = 4
     OPCOES = 5
+    OPCOES_INEXISTENTES = (0, 6, 7, 8, 9)  # códigos corrompidos (Fase 5)
     INICIO_JANELA = horario_em_segundos(17)  # 17:00:00
     FIM_JANELA = horario_em_segundos(19)  # 19:00:00
 
@@ -55,6 +56,53 @@ class GeradorDeLotes:
                 )
             )
         return lote
+
+    def gerar_lote_de_zona(
+        self,
+        zona: int,
+        tamanho: int = 10,
+        opcoes_inexistentes: int = 3,
+        duplicados: int = 1,
+        tentativa: int = 0,
+    ) -> list[Registro]:
+        """Lote da Fase 5: registros de uma zona, com divergências controladas, embaralhado.
+
+        * ``opcoes_inexistentes`` registros têm opção fora de 1–5 (código corrompido);
+        * ``duplicados`` registros autênticos são reenviados: a cópia tem o mesmo identificador
+          e os mesmos dados, com horário alguns segundos depois.
+
+        O total é ``tamanho``, já contando as cópias. ``tentativa`` gera outro lote para a mesma
+        seed e zona, de forma reproduzível (usado quando um lote não serve à triagem).
+        """
+        autenticos = tamanho - duplicados
+        if not 1 <= zona <= self.ZONAS:
+            raise ValueError(f"Zona deve estar entre 1 e {self.ZONAS}.")
+        if duplicados < 0 or opcoes_inexistentes < 0 or opcoes_inexistentes + duplicados > autenticos:
+            raise ValueError("Divergências demais para o tamanho do lote.")
+
+        rng = random.Random(f"{self.seed}-{zona}-{tentativa}")
+        usadas: set[tuple[int, int]] = set()
+        lote: list[Registro] = []
+        for i in range(autenticos):
+            secao, timestamp = rng.randint(1, self.SECOES), self._sortear_horario(rng)
+            while (secao, timestamp) in usadas:
+                timestamp = self._sortear_horario(rng)
+            usadas.add((secao, timestamp))
+            lote.append(Registro(f"VR-{i + 1:04d}", zona, secao, rng.randint(1, self.OPCOES), timestamp))
+
+        indices = rng.sample(range(autenticos), opcoes_inexistentes + duplicados)
+        for i in indices[:opcoes_inexistentes]:
+            lote[i].opcao = rng.choice(self.OPCOES_INEXISTENTES)
+        for i in indices[opcoes_inexistentes:]:
+            original = lote[i]
+            atraso = rng.randint(1, 120)
+            while (original.secao, original.timestamp + atraso) in usadas:
+                atraso += 1
+            usadas.add((original.secao, original.timestamp + atraso))
+            lote.append(
+                Registro(original.id_registro, zona, original.secao, original.opcao, original.timestamp + atraso)
+            )
+        return self.embaralhar(lote)
 
     def embaralhar(self, itens: list) -> list:
         """Devolve uma cópia embaralhada de ``itens`` (Fisher–Yates), sem alterar a original."""

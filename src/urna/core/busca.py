@@ -101,7 +101,7 @@ class ProblemaDoMapa(ProblemaDeBusca):
         return self.regras.sucessores(estado)
 
     def chave(self, estado: Estado) -> tuple:
-        return estado.chave(self.componentes_chave)
+        return estado.chave(self.componentes_chave, self.regras.grafo)
 
 
 # --- Árvore de busca e resultado -----------------------------------------------------------------
@@ -130,6 +130,24 @@ class NoDeBusca:
         return passos
 
 
+@dataclass(frozen=True)
+class Geracao:
+    """Um estado gerado durante uma expansão, com a chave usada e o que o cofre respondeu."""
+
+    no: NoDeBusca
+    chave: Hashable
+    classificacao: Classificacao
+
+
+@dataclass
+class PassoDeBusca:
+    """Uma expansão: o nó retirado da fronteira, o que ele gerou e a fronteira em seguida."""
+
+    no: NoDeBusca
+    gerados: list[Geracao] = field(default_factory=list)
+    fronteira: list[Any] = field(default_factory=list)
+
+
 @dataclass
 class ResultadoExploracao:
     """Resultado de uma execução de BFS ou DFS (docs/03-modelo-de-dados.md, seção 5.3)."""
@@ -142,6 +160,7 @@ class ResultadoExploracao:
     max_fronteira: int = 0  # BFS: maior tamanho da fila; DFS: maior profundidade da recursão
     tempo_ms: float = 0.0
     cofre: CofreDeEstados | None = None  # estados visitados (AVL), para métricas e consultas
+    passos: list[PassoDeBusca] = field(default_factory=list)  # só com registrar_passos
 
     @property
     def custo(self) -> int | None:
@@ -179,13 +198,16 @@ class ResultadoExploracao:
 class Busca(ABC):
     """Base das buscas: controle de visitados (cofre AVL), árvore de busca e medição de tempo.
 
-    ``registrar_eventos``: guarda o antes/depois de cada rotação da AVL (visualização).
+    * ``registrar_eventos``: guarda o antes/depois de cada rotação da AVL (visualização).
+    * ``registrar_passos``: guarda, a cada expansão, os estados gerados (com chave e
+      classificação no cofre) e a fronteira — usado no "Próximo passo" da Fase 4.
     """
 
     nome = ""
 
-    def __init__(self, registrar_eventos: bool = False) -> None:
+    def __init__(self, registrar_eventos: bool = False, registrar_passos: bool = False) -> None:
         self.registrar_eventos = registrar_eventos
+        self.registrar_passos = registrar_passos
 
     def executar(self, problema: ProblemaDeBusca) -> ResultadoExploracao:
         self._problema = problema
@@ -194,7 +216,7 @@ class Busca(ABC):
 
         inicio = time.perf_counter()
         raiz = NoDeBusca(problema.inicial)
-        self._descobrir(raiz)
+        self._descobrir(raiz, passo=None)
         final = self._buscar(raiz)
         self._resultado.tempo_ms = (time.perf_counter() - inicio) * 1000
 
@@ -207,17 +229,26 @@ class Busca(ABC):
     def _buscar(self, raiz: NoDeBusca) -> NoDeBusca | None:
         """Explora a partir de ``raiz``; devolve o nó do objetivo ou ``None``."""
 
-    def _descobrir(self, no: NoDeBusca) -> bool:
+    def _expandir(self, no: NoDeBusca) -> PassoDeBusca | None:
+        """Registra a visita a ``no`` e, se pedido, abre o registro do passo."""
+        self._resultado.ordem_visita.append(no.estado)
+        if not self.registrar_passos:
+            return None
+        passo = PassoDeBusca(no)
+        self._resultado.passos.append(passo)
+        return passo
+
+    def _descobrir(self, no: NoDeBusca, passo: PassoDeBusca | None) -> bool:
         """Registra o estado no cofre; ``True`` só se ele for novo (repetidos e colisões são
         descartados)."""
-        classificacao = self._cofre.registrar(self._problema.chave(no.estado), no.estado)
+        chave = self._problema.chave(no.estado)
+        classificacao = self._cofre.registrar(chave, no.estado)
+        if passo is not None:
+            passo.gerados.append(Geracao(no, chave, classificacao))
         if classificacao is not Classificacao.NOVO:
             return False
         self._resultado.arvore.append(no)
         return True
-
-    def _expandir(self, no: NoDeBusca) -> None:
-        self._resultado.ordem_visita.append(no.estado)
 
 
 class BuscaEmLargura(Busca):
@@ -237,13 +268,15 @@ class BuscaEmLargura(Busca):
         try:
             while not fila.is_empty():
                 no = fila.dequeue()
-                self._expandir(no)
+                passo = self._expandir(no)
                 if self._problema.objetivo(no.estado):
                     return no
                 for acao, sucessor in self._problema.sucessores(no.estado):
                     filho = no.filho(acao, sucessor)
-                    if self._descobrir(filho):
+                    if self._descobrir(filho, passo):
                         fila.enqueue(filho)
+                if passo is not None:
+                    passo.fronteira = [n.estado for n in fila]
             return None
         finally:
             self._resultado.max_fronteira = fila.tamanho_maximo
@@ -258,7 +291,7 @@ class BuscaEmProfundidade(Busca):
 
     Para na **primeira** solução encontrada, que não é necessariamente a mais curta. A pilha
     é a própria pilha de chamadas; a profundidade é limitada pelos créditos (no mapa) ou pelo
-    número de vértices (no grafo).
+    número de vértices (no grafo). No registro de passos, a fronteira é o caminho atual.
     """
 
     nome = "dfs"
@@ -267,13 +300,15 @@ class BuscaEmProfundidade(Busca):
         return self._visitar(raiz)
 
     def _visitar(self, no: NoDeBusca) -> NoDeBusca | None:
-        self._expandir(no)
+        passo = self._expandir(no)
+        if passo is not None:
+            passo.fronteira = [estado for _, estado in no.caminho()]
         self._resultado.max_fronteira = max(self._resultado.max_fronteira, no.profundidade)
         if self._problema.objetivo(no.estado):
             return no
         for acao, sucessor in self._problema.sucessores(no.estado):
             filho = no.filho(acao, sucessor)
-            if self._descobrir(filho):
+            if self._descobrir(filho, passo):
                 encontrado = self._visitar(filho)
                 if encontrado is not None:
                     return encontrado
