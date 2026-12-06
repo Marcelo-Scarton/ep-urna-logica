@@ -3,12 +3,33 @@
 from __future__ import annotations
 
 from fasthtml.common import (
-    H1, H2, H3, A, APIRouter, Article, Button, Div, Input, Label, Li, P, Redirect, Section, Strong, Ul,
+    H1,
+    H2,
+    H3,
+    A,
+    APIRouter,
+    Article,
+    Button,
+    Div,
+    Input,
+    Label,
+    Li,
+    P,
+    Redirect,
+    Section,
+    Strong,
+    Ul,
 )
 
 from urna.game.jogo import Jogo
-from urna.web.componentes import formulario, iris, pagina
-from urna.web.narrativa import ABERTURA_DO_JOGO, INSTRUCOES_DAS_FASES, INTRODUCAO, TITULOS_DAS_FASES
+from urna.web.componentes import formulario, iris, mensagem, pagina
+from urna.web.narrativa import (
+    ABERTURA_DO_JOGO,
+    INSTRUCOES_DAS_FASES,
+    INTRODUCAO,
+    PROXIMO_PASSO_DA_ABERTURA,
+    TITULOS_DAS_FASES,
+)
 from urna.web.sessao import jogos, sem_partida
 
 rotas = APIRouter()
@@ -71,17 +92,24 @@ def get(session):
     return pagina(
         "Nova partida",
         H1("Nova partida"),
-        iris(*ABERTURA_DO_JOGO),
+        iris(*ABERTURA_DO_JOGO, PROXIMO_PASSO_DA_ABERTURA),
+        mensagem(f"Você tem uma partida em andamento, na Fase {jogo.numero_fase_atual}. Começar uma nova "
+                 "descarta essa partida e todos os selos conquistados.", "alerta") if jogo else "",
         formulario(
             "/novo",
+            P(f"É como a ÍRIS vai chamar você durante a partida. Sem codinome, você será "
+              f"Analista {Jogo.CODINOME_PADRAO}.", id="sobre-o-codinome", cls="apagado"),
             Div(
-                Label("Codinome", Input(type="text", name="codinome", value=jogo.codinome if jogo else "",
-                                        placeholder=Jogo.CODINOME_PADRAO, maxlength=30)),
-                Button("Começar a partida", cls="principal"),
+                Label("Codinome (opcional)",
+                      Input(type="text", name="codinome", value=jogo.codinome if jogo else "",
+                            placeholder=Jogo.CODINOME_PADRAO, maxlength=30, aria_describedby="sobre-o-codinome")),
+                Button("Começar nova partida" if jogo else "Começar a partida", cls="principal"),
+                A(f"Continuar na Fase {jogo.numero_fase_atual}", href="/jogar", cls="botao") if jogo else "",
                 cls="linha-form",
             ),
+            **({"hx_confirm": "Começar uma nova partida? A partida atual e os selos conquistados serão perdidos."}
+               if jogo else {}),
         ),
-        P("Uma nova partida volta à Fase 1, sem selos.", cls="apagado") if jogo else "",
         ativo="jogar",
     )
 

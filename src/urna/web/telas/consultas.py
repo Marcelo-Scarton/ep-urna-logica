@@ -198,7 +198,8 @@ def get():
         Ul(
             Li("As fases são liberadas em sequência, sem volta: só se avança com o selo da fase atual."),
             Li("\"Reiniciar fase\" recomeça só a fase atual e remove o selo dela."),
-            Li("\"Nova partida\", no menu, volta à Fase 1 sem selos."),
+            Li("\"Nova partida\", na tela Início, descarta a partida atual e recomeça na Fase 1, sem selos "
+               "(o jogo pede confirmação)."),
             Li("\"Resolver\" é o modo automático: a ÍRIS joga as cinco fases sozinha, com os mesmos "
                "dados e as mesmas regras, sem alterar a sua partida."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),

@@ -20,7 +20,7 @@ são apenas números de 1 a 5.
 ## Como jogar
 
 1. Inicie o jogo (veja [Como executar](#como-executar)) e abra o endereço no navegador.
-2. Na tela inicial, clique em **Começar partida**, e informe um codinome (opcional).
+2. Na tela inicial, clique em **Começar partida** e informe um codinome (opcional).
 3. Leia a fala da ÍRIS no início de cada fase: ela explica o objetivo e o que será verificado.
 4. Ao conquistar o selo, use **Avançar para a próxima fase**. Se travar, **Reiniciar fase** recomeça só a fase atual.
    Ações inválidas nunca estragam a partida: são recusadas com uma mensagem explicando o motivo.

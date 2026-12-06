@@ -23,6 +23,11 @@ ABERTURA_DO_JOGO = [
     "Lembre-se: não estamos aqui para favorecer nenhuma opção. Nosso único compromisso é com os dados.",
 ]
 
+PROXIMO_PASSO_DA_ABERTURA = (
+    "Quando estiver pronto, comece a partida: vamos pela Fase 1, O Arquivo Embaralhado. Em cada fase eu "
+    "explico o objetivo e o que a auditoria vai verificar."
+)
+
 TITULOS_DAS_FASES = {
     1: "O Arquivo Embaralhado",
     2: "A Central de Triagem",

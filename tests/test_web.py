@@ -288,3 +288,18 @@ def test_resolver_mostra_as_jogadas_sem_precisar_expandir(cliente):
     # o que continua recolhido diz o que há dentro
     assert texto.count('class="expansivel"') >= 9  # buscas das 5 fases + 4 árvores de busca
     assert "estados descobertos" in texto
+
+
+def test_nova_partida_explica_o_codinome_e_o_proximo_passo(cliente):
+    texto = cliente.get("/novo").text
+    assert "Codinome (opcional)" in texto and "Analista Sentinela" in texto
+    assert "comece a partida: vamos pela Fase 1" in texto
+    assert "hx-confirm" not in texto  # nada a perder ainda
+
+
+def test_nova_partida_avisa_e_confirma_quando_ha_partida_em_andamento(cliente):
+    nova_partida(cliente)
+    texto = cliente.get("/novo").text
+    assert "partida em andamento, na Fase 1" in texto and "descarta essa partida" in texto
+    assert "hx-confirm" in texto and "Começar nova partida" in texto
+    assert 'href="/jogar"' in texto and "Continuar na Fase 1" in texto

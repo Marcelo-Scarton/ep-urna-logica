@@ -33,7 +33,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 ## 3. Telas
 
 - **Início (RF01)**: apresentação do jogo (história em um parágrafo, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. A abertura completa da ÍRIS fica só em Nova partida, para não repetir a história. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
-- **Nova partida**: abertura da ÍRIS e codinome. A seed não aparece para o jogador: é fixa (42) dentro do jogo, para os dados serem reproduzíveis nos testes e no relatório.
+- **Nova partida**: abertura da ÍRIS terminando no próximo passo (começar pela Fase 1) e codinome opcional, com a explicação de para que serve e do valor padrão. Com uma partida em andamento, um aviso diz em que fase ela está e que será descartada; o botão vira "Começar nova partida", pede confirmação, e há um botão "Continuar na Fase n". A seed não aparece para o jogador: é fixa (42) dentro do jogo, para os dados serem reproduzíveis nos testes e no relatório.
 - **Barra da partida (RF02)**: analista, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
 - **Sair**: confirma antes de encerrar a partida.
 - **Fase 1**: tabela do lote, critério (até 3 campos) e algoritmo; métricas, V1, V2 e dica de
