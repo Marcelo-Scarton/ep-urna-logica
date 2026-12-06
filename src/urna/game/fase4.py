@@ -3,13 +3,15 @@
 O jogador monta a chave de estado; a ÍRIS explora o mapa da Fase 3 com BFS, usando o cofre
 (AVL) com essa chave. O erro de uma chave incompleta aparece pela consequência: colisões e,
 nos piores casos, rota não encontrada. A exploração é calculada de uma vez e exibida passo a
-passo ("Próximo passo") ou inteira ("Executar tudo").
+passo ("Próximo passo") ou inteira ("Executar tudo"); a cada passo, o cofre (AVL) é reconstituído
+como estava naquele momento, para desenhar a árvore crescendo.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from urna.core.avl import ArvoreAVL, EventoRotacao, Instantaneo
 from urna.core.busca import BuscaEmLargura, PassoDeBusca, ProblemaDoMapa, ResultadoExploracao
 from urna.core.estado import Estado, RegrasDeMovimento
 from urna.core.mapas import CREDITOS_FASE3, DESTINO, ORIGEM, mapa_fase3
@@ -21,6 +23,15 @@ class ConsultaAoCofre:
     estado: Estado
     encontrado: bool
     caminho: list  # chaves percorridas na AVL
+
+
+@dataclass(frozen=True)
+class CofreNoPasso:
+    """O cofre como estava depois de ``passo`` expansões, e o que mudou nesse último passo."""
+
+    arvore: Instantaneo | None
+    respostas: dict  # chave → Classificacao, para os estados gerados no último passo
+    rotacoes: list[EventoRotacao]  # rotações feitas no último passo
 
 
 class Fase4:
@@ -77,6 +88,37 @@ class Fase4:
     def executar_tudo(self) -> None:
         if self.exploracao is not None:
             self.passos_exibidos = len(self.exploracao.passos)
+
+    def cofre_no_passo(self) -> CofreNoPasso | None:
+        """Reconstitui a AVL até o passo exibido, inserindo as chaves na mesma ordem da BFS.
+
+        O cofre da exploração só guarda o estado final; refazer as inserções (no máximo algumas
+        dezenas, O(n log n)) é mais simples do que guardar uma cópia da árvore a cada passo.
+        """
+        if self.exploracao is None:
+            return None
+        arvore = ArvoreAVL(registrar_eventos=True)
+        arvore.inserir(self.inicial.chave(self.componentes, self.grafo), self.inicial)
+        exibidos = self.exploracao.passos[: self.passos_exibidos]
+        for passo in exibidos[:-1]:
+            for g in passo.gerados:
+                arvore.inserir(g.chave, g.no.estado)
+        respostas, rotacoes_antes = {}, len(arvore.eventos)
+        if exibidos:
+            for g in exibidos[-1].gerados:
+                arvore.inserir(g.chave, g.no.estado)
+                respostas.setdefault(g.chave, g.classificacao)
+        return CofreNoPasso(arvore.instantaneo(), respostas, arvore.eventos[rotacoes_antes:])
+
+    @property
+    def objetivos(self) -> list[tuple[str, bool]]:
+        """As duas exigências do selo (seção 4.6 das regras), com a situação de cada uma."""
+        return [
+            ("Explorar o mapa com uma chave que encontre a rota sem nenhuma colisão",
+             self.exploracao_bem_sucedida),
+            ("Consultar o cofre por um estado visitado e por um estado nunca visitado",
+             self.consultou_existente and self.consultou_inexistente),
+        ]
 
     @property
     def terminou(self) -> bool:
