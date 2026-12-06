@@ -72,7 +72,8 @@ def barra_da_partida(jogo: Jogo):
                          title=f"Fase {numero} — {TITULOS_DAS_FASES[numero]}"))
     return Div(
         Div(Span(f"Analista {jogo.codinome}", cls="forte"),
-            Span(f"seed {jogo.seed}", cls="etiqueta"), cls="identificacao"),
+            Span(f"seed {jogo.seed}", cls="etiqueta",
+                 title="A seed gera os registros da partida: a mesma seed reproduz a mesma partida."), cls="identificacao"),
         Ol(*etapas, cls="progresso", aria_label="Selos de auditoria"),
         acao("Reiniciar fase", "/reiniciar-fase", classe="perigo pequeno",
              confirmar="Reiniciar a fase atual? O progresso e o selo desta fase serão perdidos."),

@@ -189,7 +189,10 @@ def get():
         Ul(
             Li("As fases são liberadas em sequência, sem volta: só se avança com o selo da fase atual."),
             Li("\"Reiniciar fase\" recomeça só a fase atual e remove o selo dela."),
-            Li("\"Nova partida\", no menu, volta à Fase 1 sem selos. A seed reproduz a mesma partida."),
+            Li("\"Nova partida\", no menu, volta à Fase 1 sem selos."),
+            Li(f"Seed: número inteiro de {Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA} que gera os registros da "
+               "partida (Fase 1 e lotes da Fase 5). A mesma seed reproduz a mesma partida; as Fases 2, 3 e 4 "
+               "têm dados fixos."),
             Li("\"Resolver\" demonstra o modo automático (BFS e DFS) fora da campanha."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),
         ),

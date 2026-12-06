@@ -260,3 +260,18 @@ def test_fase2_mostra_a_custodia_esperada_com_progresso(cliente):
     html = cliente.post("/fase2/acao", data={"acao": "aceitar_da_fila"}).text  # E2 entra na custódia
     assert re.search(r'class="meta feita"[^>]*>✓ E2 · ', html)
     assert re.search(r'class="meta proxima"[^>]*>E4 · ', html)
+
+
+def test_nova_partida_explica_a_seed(cliente):
+    html = cliente.get("/novo").text
+    assert "Seed (0 a 99999)" in html
+    assert 'min="0"' in html and 'max="99999"' in html
+    assert "A mesma seed gera sempre os mesmos" in html
+
+
+@pytest.mark.parametrize("seed", ["-1", "100000", "abc", ""])
+def test_nova_partida_recusa_seed_fora_do_intervalo(cliente, seed):
+    resposta = cliente.post("/novo", data={"codinome": "Corvo", "seed": seed})
+    assert "A seed deve ser um número inteiro de 0 a 99999." in resposta.text
+    assert 'value="Corvo"' in resposta.text  # o que foi digitado é preservado
+    assert "Fase 1 de 5" not in resposta.text

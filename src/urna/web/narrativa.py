@@ -11,6 +11,14 @@ INTRODUCAO = (
     "recuperar os cinco selos de auditoria e abrir o Cofre de Verificação."
 )
 
+EXPLICACAO_DA_SEED = (
+    "A seed é o número que gera os registros da partida. A mesma seed gera sempre os mesmos "
+    "registros, embaralhados na mesma ordem; outra seed gera outros. Ela define os registros da "
+    "Fase 1 e os lotes da Fase 5; as Fases 2, 3 e 4 têm dados fixos. Valores aceitos: números "
+    "inteiros de {minima} a {maxima}. A sugestão, {padrao}, é a seed usada nos testes e no "
+    "relatório técnico."
+)
+
 ABERTURA_DO_JOGO = [
     "Olá, Analista. Eu sou a ÍRIS, sistema de apoio da Comissão Independente de Verificação.",
     "Esta noite, durante a apuração da eleição municipal de Verídia, uma falha de sincronização "
