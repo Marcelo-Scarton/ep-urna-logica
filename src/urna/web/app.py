@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 from fasthtml.common import Link, Meta, Script, fast_app
@@ -20,10 +21,15 @@ ESTATICOS = Path(__file__).parent / "static"
 # a cópia antiga do cache (que, combinada com o HTML novo, desmontaria o layout).
 VERSAO_DO_ESTILO = hashlib.sha256((ESTATICOS / "estilo.css").read_bytes()).hexdigest()[:10]
 
+# Chave que assina o cookie da sessão. Na hospedagem vem do ambiente (URNA_CHAVE_SESSAO), para
+# não mudar a cada reinício; localmente, o FastHTML a gera e guarda em .sesskey (fora do git).
+CHAVE_DA_SESSAO = os.environ.get("URNA_CHAVE_SESSAO") or None
+
 app, rt = fast_app(
     default_hdrs=False,
     pico=False,
     title="Urna Lógica",
+    secret_key=CHAVE_DA_SESSAO,
     key_fname=".sesskey",
     static_path=str(ESTATICOS),
     hdrs=(

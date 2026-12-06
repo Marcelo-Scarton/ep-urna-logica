@@ -1,0 +1,17 @@
+# Blueprint do Render: publica o jogo como Web Service gratuito a partir do branch main.
+# O Render detecta o uv.lock e usa o uv; a versão do Python vem de .python-version.
+services:
+  - type: web
+    name: urna-logica
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run --frozen --no-dev urna
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: URNA_CHAVE_SESSAO
+        generateValue: true

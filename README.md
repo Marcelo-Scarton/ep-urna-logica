@@ -51,6 +51,23 @@ uv run pytest      # executa os testes
 O jogo funciona sem acesso à internet: o htmx e o estilo são servidos pelo próprio projeto, e
 todas as ações também funcionam sem JavaScript.
 
+## Publicação (Render)
+
+O jogo também pode ser publicado como *Web Service* gratuito no [Render](https://render.com), a
+partir do branch `main`. A configuração está em `render.yaml`:
+
+- o Render detecta o `uv.lock`, instala as dependências com `uv sync` e inicia com `uv run urna`;
+- `HOST` e `PORT` vêm do ambiente (localmente, o padrão continua `127.0.0.1:5001`);
+- `URNA_CHAVE_SESSAO` assina o cookie da sessão e é gerada pelo próprio Render (localmente, o
+  FastHTML usa o arquivo `.sesskey`, fora do git).
+
+Para publicar: no painel do Render, **New → Blueprint**, escolha este repositório e confirme. Cada
+push no `main` publica uma nova versão.
+
+Limitações do plano gratuito: o serviço dorme após 15 minutos sem acesso, e o primeiro acesso
+depois disso leva cerca de um minuto. Como as partidas ficam na memória do servidor (sem banco
+de dados), uma partida em andamento se perde quando o serviço dorme ou reinicia.
+
 ## Estrutura
 
 ```
