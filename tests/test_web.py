@@ -121,20 +121,27 @@ def test_campanha_completa_pelo_navegador(cliente):
     # Fase 4
     texto = cliente.post("/fase4/explorar", data={"componentes": ["posicao"]}).text
     assert "passo 0 de" in texto and "Objetivo da fase" in texto
-    assert "só o estado inicial" in texto and 'class="avl"' in texto
+    assert "só a situação inicial" in texto and 'class="avl"' in texto and "Como ler um nó" in texto
+    previa = cliente.post("/fase4/comparar", data={"componentes": ["posicao"]}).text
+    assert "Mesma chave" in previa and "Chaves diferentes" not in previa
+    previa = cliente.post("/fase4/comparar", data={"componentes": ["posicao", "pistas", "creditos"]}).text
+    assert "Mesma chave" not in previa and previa.count("Chaves diferentes") == 2
     texto = cliente.post("/fase4/passo").text
-    assert "Expandindo" in texto and "Cofre após o passo 1" in texto
+    assert "Passo 1: a ÍRIS está em A" in texto and "O cofre após o passo 1" in texto
     assert "Não encontrei rota" in cliente.post("/fase4/tudo").text
     cliente.post("/fase4/explorar", data={"componentes": ["posicao", "pistas", "creditos"]})
     texto = cliente.post("/fase4/tudo").text
-    assert "nenhuma colisão" in texto and "Consulta ao cofre" in texto
+    assert "nenhuma colisão" in texto and "3. Consulte o cofre" in texto
     cliente.post("/fase4/consultar", data={"posicao": "H", "pistas": ["autenticacao"], "creditos": "2"})
     texto = cliente.post("/fase4/consultar", data={"posicao": "F", "creditos": "6"}).text
     assert "não encontrado" in texto and "Selo da Memória conquistado" in texto
     assert "Caminho da consulta na árvore AVL" in texto
     cliente.post("/avancar")
 
-    # Fase 5
+    # Fase 5: um cartão por lote, do desafio menor para o maior
+    texto = cliente.get("/fase5").text
+    assert texto.count("Auditar este lote") == 3
+    assert texto.index("Lote da Zona 2") < texto.index("Lote da Zona 1") < texto.index("Lote da Zona 3")
     cliente.post("/fase5/zona", data={"zona": "2"})
     assert "Organização" in cliente.post("/fase5/ordenar", data=AUDITORIA).text
     fase5 = jogo_recente().fase5

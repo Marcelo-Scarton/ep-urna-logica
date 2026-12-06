@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, Button, Div, Label, Option, P, Select, Span
+from fasthtml.common import H2, H3, APIRouter, B, Button, Div, Input, Li, P, Span, Ul
 
 from urna.core.registro import Status
 from urna.core.resultado import ResultadoAcao
 from urna.game.organizacao import JogadaOrdenacao
-from urna.game.fase5 import Etapa, Fase5, Relatorio
+from urna.game.fase5 import Etapa, Fase5, Relatorio, ResumoDoLote
 from urna.game.jogo import Jogo
 from urna.web.componentes import expansivel, formulario, iris, mensagem, nome_da_pista, pagina, resultado, titulo_da_fase
 from urna.web.narrativa import ABERTURAS_DAS_FASES, COFRE_ABERTO, FASE5_ETAPAS
@@ -78,12 +78,33 @@ def trilha_de_etapas(fase: Fase5):
 
 
 def etapa_lote(fase: Fase5, retorno):
-    zonas = [Option(f"Zona {z}", value=z) for z in range(1, 4)]
+    """Um cartão por lote, do desafio menor para o maior: o que muda é o que a pessoa vê antes."""
     return Div(
         iris(FASE5_ETAPAS["LOTE"]),
         resultado(retorno),
-        formulario("/fase5/zona", Div(Label("Zona", Select(*zonas, name="zona")),
-                                      Button("Recuperar lote", cls="principal"), cls="linha-form")),
+        Div(*[cartao_do_lote(r) for r in fase.lotes_disponiveis()], cls="lotes"),
+    )
+
+
+CLASSE_DO_NIVEL = {"básico": "basico", "intermediário": "intermediario", "avançado": "avancado"}
+
+
+def cartao_do_lote(r: ResumoDoLote):
+    secoes = r.secoes_com_laudo
+    laudos = f"{len(secoes)} laudo{'s' if len(secoes) > 1 else ''}"
+    nomes = " e ".join(", ".join(map(str, secoes)).rsplit(", ", 1))
+    return Div(
+        Div(H3(f"Lote da Zona {r.zona}"), Span(f"desafio {r.dificuldade}", cls=f"nivel {CLASSE_DO_NIVEL[r.dificuldade]}"),
+            cls="lote-topo"),
+        Ul(
+            Li(f"{r.registros} registros, {r.alertas} com alerta da falha de sincronização"),
+            Li(B(laudos), f" a coletar no mapa ({'seções' if len(secoes) > 1 else 'seção'} {nomes})"),
+            Li(f"rota mínima até o Centro de Validação: {r.custo_minimo} travessias"),
+            cls="lote-dados",
+        ),
+        formulario("/fase5/zona", Input(type="hidden", name="zona", value=r.zona),
+                   Button("Auditar este lote", cls="principal")),
+        cls="painel lote",
     )
 
 

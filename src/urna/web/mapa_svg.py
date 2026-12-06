@@ -35,7 +35,8 @@ def posicoes_para(grafo: Grafo) -> dict[str, tuple[float, float]]:
     return POSICOES_FASE5 if "RO" in grafo else POSICOES_FASE3
 
 
-def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bool):
+def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bool, clicavel: bool = True):
+    """``clicavel=False`` desenha o mapa só para consulta (Fase 4), sem vizinhos para mover."""
     grafo = navegacao.grafo
     posicoes = posicoes_para(grafo)
     pixel = {v: (MARGEM + x * ESPACO_X, MARGEM + y * ESPACO_Y) for v, (x, y) in posicoes.items()}
@@ -46,7 +47,7 @@ def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bo
     percorridos = {frozenset(par) for par in zip(caminho, caminho[1:])}
     visitados = set(caminho)
     atual = navegacao.estado.posicao
-    vizinhos = set() if navegacao.chegou else set(grafo.vizinhos(atual))
+    vizinhos = set() if navegacao.chegou or not clicavel else set(grafo.vizinhos(atual))
 
     canais = []
     for vertice in grafo.vertices():

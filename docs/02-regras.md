@@ -355,7 +355,23 @@ consequência, não apenas explicado.
 
 ### 4.2. Montagem da chave
 
-O jogador marca os componentes da chave: posição, pistas, créditos, portas liberadas.
+O jogador marca os componentes da chave: posição, pistas, créditos, portas liberadas. Cada
+componente vem explicado ao lado, e o mapa da Fase 3 é exibido (só para consulta), para que as
+letras dos sistemas façam sentido.
+
+**Prévia (comparador)**: a cada marcação, a tela mostra dois pares de situações reais do mapa
+(ambas visitadas pela BFS), cada par diferindo em um só componente que muda as ações possíveis, e
+a chave que cada situação receberia com a escolha atual. Se as duas ficam com a mesma chave, a
+tela avisa ("Mesma chave: a ÍRIS pularia a segunda situação").
+
+| Par | Diferença | Por que importa |
+|---|---|---|
+| (H, {}, 2) × (H, {aut}, 2) | pistas | Com a autenticação, F se abre (enigma da seção 8.2 do enunciado) |
+| (D, {aut}, 3) × (D, {aut}, 1) | créditos | Com 3 créditos ainda dá para ir de D a F; com 1, não |
+
+A prévia concorda com a exploração: uma chave sem nenhum par confundido explora sem colisões, e
+vice-versa (conferido por teste para as chaves da seção 4.4). "Portas" também distingue o primeiro
+par, porque é derivada das pistas.
 
 ### 4.3. Exploração da ÍRIS
 
@@ -374,8 +390,9 @@ O jogador marca os componentes da chave: posição, pistas, créditos, portas li
   quando, por sorte, a rota ainda é encontrada.
 - Controles: "Próximo passo" e "Executar tudo".
 - Exibição: objetivo da fase (as duas exigências da seção 4.6, marcadas ao serem cumpridas),
-  fila da BFS, estado atual, chave, resultado da busca, árvore AVL **a cada passo** (chave,
-  altura e fator de balanceamento de cada nó, com os nós do último passo em destaque), registro de rotações (tipo e nó) e contadores (inseridos,
+  fila da BFS, estado atual, chave, resultado da busca, árvore AVL **a cada passo** (chave curta,
+  altura e fator de balanceamento de cada nó, com os nós do último passo em destaque e um quadro
+  "Como ler um nó" que decompõe a chave do nó do topo), registro de rotações (tipo e nó) e contadores (inseridos,
   repetidos, colisões, rotações, altura).
 
 ### 4.4. Resultado por tipo de chave
@@ -414,7 +431,11 @@ alimenta o próximo.
 ### 5.1. Do lote às evidências
 
 1. **Seleção do lote**: o jogador escolhe uma zona (1, 2 ou 3); o lote tem cerca de 10 registros
-   dessa zona, gerados pela seed.
+   dessa zona, gerados pela seed. A escolha é uma escolha de **dificuldade**: antes de escolher, a
+   tela mostra um cartão por lote, do menor desafio para o maior, com o que o registro de alertas
+   da falha revela: quantos registros têm alerta, quantos laudos serão exigidos no mapa (seções com
+   evidência válida) e a rota mínima até o Centro de Validação (BFS). Na seed padrão: Zona 2 = 1
+   laudo (básico, rota de 6), Zona 1 = 2 laudos (intermediário, 8), Zona 3 = 3 laudos (avançado, 8).
 2. **Organização**: ordenação pela chave composta (mecânica da Fase 1). Ao validar, o jogo
    **confere** cada registro e marca como `DIVERGENTE` os registros problemáticos; os demais passam
    a `CONFERIDO`.

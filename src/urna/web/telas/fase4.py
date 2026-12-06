@@ -1,15 +1,35 @@
-"""Tela da Fase 4: chave de estado, exploração da ÍRIS passo a passo e consultas ao cofre."""
+"""Tela da Fase 4 em três etapas: montar a chave (com o mapa e a prévia das situações parecidas),
+acompanhar a exploração da ÍRIS com a árvore AVL a cada passo e consultar o cofre."""
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, Button, Div, Input, Label, Li, Ol, Option, P, Select, Span, Ul
+from fasthtml.common import (
+    H2,
+    H3,
+    APIRouter,
+    B,
+    Button,
+    Code,
+    Div,
+    Input,
+    Label,
+    Li,
+    Ol,
+    Option,
+    P,
+    Select,
+    Span,
+    Ul,
+)
 
 from urna.core.busca import PassoDeBusca
 from urna.core.cofre import Classificacao
-from urna.core.mapas import AUTENTICACAO, SEQUENCIA
-from urna.game.fase4 import ConsultaAoCofre, Fase4
+from urna.core.estado import Estado
+from urna.core.mapas import AUTENTICACAO, DESTINO, SEQUENCIA
+from urna.game.fase4 import Comparacao, ConsultaAoCofre, Fase4
 from urna.game.jogo import Jogo
-from urna.web.avl_svg import desenhar_avl
+from urna.game.navegacao import NavegacaoNoMapa
+from urna.web.avl_svg import desenhar_avl, rotulo_balanceamento, rotulo_curto
 from urna.web.componentes import (
     acao,
     expansivel,
@@ -23,27 +43,27 @@ from urna.web.componentes import (
     resultado,
     titulo_da_fase,
 )
+from urna.web.mapa_svg import desenhar_mapa
 from urna.web.narrativa import ABERTURAS_DAS_FASES
 from urna.web.paineis import tabela
-from urna.web.sessao import com_fase
+from urna.web.sessao import com_fase, jogos
 from urna.web.telas.fases_1_a_3 import selo_ou_nada
 
 rotas = APIRouter()
 
+EXPLICACOES = {
+    "posicao": "o sistema onde a ÍRIS está",
+    "pistas": "as credenciais que ela já carrega",
+    "creditos": "quantas travessias ela ainda pode fazer",
+    "portas": "os sistemas com porta que ela já pode entrar",
+}
+
 LEGENDA = (
-    ("novo", "novo", "chave inédita: o estado entra no cofre e será explorado"),
-    ("repetido", "repetido", "a chave já está no cofre com o mesmo estado: descartar é correto"),
-    ("colisao", "colisão", ("a chave já está no cofre com outro estado: a chave está incompleta "
-                            "e um estado que deveria ser explorado foi descartado")),
-    ("rotacao", "rotação", "nó desbalanceado (|FB| > 1) que foi rotacionado neste passo"),
-)
-
-
-COMO_LER_A_ARVORE = P(
-    "Cada nó mostra a chave curta — posição, pistas (a = autenticação, s = sequência, ∅ = nenhuma) e "
-    "créditos; ex.: Ha2 — e, embaixo, a altura h e o fator de balanceamento. Passe o mouse sobre um "
-    "nó para ver a chave completa.",
-    cls="apagado dica",
+    ("novo", "novo", "chave que não estava no cofre: a situação é guardada e será explorada"),
+    ("repetido", "repetido", "a chave já estava no cofre, com a mesma situação: pular é correto"),
+    ("colisao", "colisão", ("a chave já estava no cofre, mas com outra situação: a chave está "
+                            "incompleta e a ÍRIS pulou uma situação que deveria explorar")),
+    ("rotacao", "rotação", "nó desbalanceado (FB fora de −1 a +1) que foi rotacionado neste passo"),
 )
 
 
@@ -54,8 +74,8 @@ def tela_fase4(jogo: Jogo, aviso=None, consulta=None):
         titulo_da_fase(4),
         iris(*ABERTURAS_DAS_FASES[4]),
         quadro_objetivo(fase),
-        H2("Chave de estado"),
-        formulario_chave(fase),
+        H2("1. Monte a chave"),
+        montagem_da_chave(fase),
         resultado(aviso),
         exploracao(fase) if fase.exploracao else "",
         consultas(fase, consulta) if fase.exploracao_bem_sucedida else "",
@@ -74,19 +94,89 @@ def quadro_objetivo(fase: Fase4):
         H3("Objetivo da fase"),
         Ol(*itens, cls="checklist"),
         P("A rota existe (você a percorreu na Fase 3). O desafio é a chave: ela precisa distinguir "
-          "situações que permitem ações diferentes, sem que dois estados diferentes caiam na mesma chave.",
-          cls="dica apagado"),
+          "situações que permitem ações diferentes.", cls="dica apagado"),
         cls="painel objetivo",
     )
 
 
-def formulario_chave(fase: Fase4):
-    marcados = set(fase.componentes or ())
+# --- 1. Chave: componentes, prévia e mapa ------------------------------------------------------
+
+
+def montagem_da_chave(fase: Fase4):
+    marcados = fase.componentes or ()
     caixas = [
-        Label(Input(type="checkbox", name="componentes", value=c, checked=c in marcados), rotulo, cls="marcar")
+        Label(Input(type="checkbox", name="componentes", value=c, checked=c in marcados),
+              Span(B(rotulo), Span(f" — {EXPLICACOES[c]}", cls="apagado")), cls="marcar componente")
         for c, rotulo in Fase4.COMPONENTES.items()
     ]
-    return formulario("/fase4/explorar", Div(*caixas, Button("Explorar com esta chave", cls="principal"), cls="linha-form"))
+    escolha = formulario(
+        "/fase4/explorar",
+        H3("O que entra na chave?"),
+        # A cada marcação, o htmx pede ao servidor a prévia redesenhada (rota /fase4/comparar).
+        Div(*caixas, cls="componentes-chave", hx_post="/fase4/comparar", hx_trigger="change",
+            hx_target="#comparador", hx_swap="outerHTML", hx_include="closest form"),
+        comparador(fase, marcados),
+        Button("Explorar com esta chave", cls="principal"),
+    )
+    mapa = Div(
+        H3("O mapa que a ÍRIS vai percorrer"),
+        desenhar_mapa(NavegacaoNoMapa(fase.grafo, fase.inicial, DESTINO), "", mostrar_pistas=True, clicavel=False),
+        P("Mapa da Fase 3. A ÍRIS parte de A com 6 créditos; cada canal custa 1. F exige a "
+          "credencial de autenticação (em D) e G exige o registro de sequência (em E).",
+          cls="apagado dica"),
+        cls="painel",
+    )
+    return Div(Div(escolha, cls="painel"), mapa, cls="layout-chave")
+
+
+def comparador(fase: Fase4, componentes: tuple[str, ...]):
+    """Prévia da chave: situações parecidas do mapa, a chave de cada uma e se elas se confundem."""
+    comparacoes = fase.comparar(componentes)
+    if isinstance(comparacoes, list):
+        pares = [par_de_situacoes(fase, c) for c in comparacoes]
+    else:
+        pares = [par_de_situacoes(fase, Comparacao(a, b, (), (), dif))
+                 for a, b, dif in Fase4.SITUACOES_PARECIDAS]
+        pares.insert(0, P("Marque ao menos um componente para ver a chave de cada situação.", cls="apagado"))
+    return Div(
+        P(B("Prévia: "), "situações reais do mapa que permitem ações diferentes. Com a sua chave, "
+          "elas ficam com chaves diferentes?"),
+        *pares,
+        id="comparador",
+        cls="comparador",
+    )
+
+
+def par_de_situacoes(fase: Fase4, c: Comparacao):
+    sem_chave = c.chave_a == ()
+    linhas = [
+        Div(Span(maiuscula(onde_esta(fase, e))), Span("" if sem_chave else f"→ chave {formatar_chave(k)}", cls="mono"),
+            cls="situacao")
+        for e, k in ((c.a, c.chave_a), (c.b, c.chave_b))
+    ]
+    if sem_chave:
+        veredito, classe = "", "par"
+    elif c.mesma_chave:
+        veredito = mensagem("Mesma chave: a ÍRIS pularia a segunda situação, achando que já esteve nela.", "erro")
+        classe = "par igual"
+    else:
+        veredito = mensagem("Chaves diferentes: a ÍRIS trata as duas como situações distintas.", "ok")
+        classe = "par diferente"
+    return Div(*linhas, P(Span("Por que são diferentes: ", cls="forte"), c.diferenca, cls="dica"), veredito, cls=classe)
+
+
+def onde_esta(fase: Fase4, e: Estado) -> str:
+    """Situação em palavras: "em H (Nó de Retransmissão Central), sem pistas, 2 créditos"."""
+    pistas = "com " + " e ".join(nome_da_pista(p) for p in sorted(e.pistas)) if e.pistas else "sem pistas"
+    creditos = f"{e.creditos} crédito{'' if e.creditos == 1 else 's'}"
+    return f"em {e.posicao} ({fase.grafo.vertice(e.posicao).nome}), {pistas}, {creditos}"
+
+
+def maiuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+# --- 2. Exploração passo a passo ---------------------------------------------------------------
 
 
 def exploracao(fase: Fase4):
@@ -102,16 +192,19 @@ def exploracao(fase: Fase4):
     gerados = [g for p in exibidos for g in p.gerados]
     contagem = {c: sum(1 for g in gerados if g.classificacao is c) for c in Classificacao}
     contadores = tabela(
-        ("No cofre", "Repetidos", "Colisões", "Expandidos"),
+        ("No cofre", "Repetidos", "Colisões", "Passos"),
         [(1 + contagem[Classificacao.NOVO], contagem[Classificacao.REPETIDO], contagem[Classificacao.COLISAO], k)],
     )
     return Div(
-        H2("Exploração da ÍRIS (BFS)"),
+        H2("2. Acompanhe a exploração da ÍRIS"),
+        P("A cada passo, a ÍRIS tira a próxima situação da fila, tenta ir a cada vizinho e procura a "
+          "chave de cada situação nova no cofre. A fila faz a busca avançar em largura (BFS): primeiro "
+          "tudo a 1 travessia de A, depois a 2, e assim por diante.", cls="apagado"),
         controles,
-        contadores,
-        legenda(),
+        Div(contadores, legenda(), cls="contadores-legenda"),
         cofre_do_passo(fase),
-        passo(exibidos[-1]) if exibidos else P("Clique em Próximo passo para ver a primeira expansão.", cls="apagado"),
+        passo(exibidos[-1], k, fase) if exibidos
+        else P("Clique em Próximo passo: a ÍRIS sai de A e tenta ir a cada vizinho.", cls="apagado"),
         final(fase) if fase.terminou else "",
     )
 
@@ -125,29 +218,55 @@ def cofre_do_passo(fase: Fase4):
     """A AVL como estava depois do passo exibido, com o que o cofre respondeu nesse passo."""
     cofre = fase.cofre_no_passo()
     k = fase.passos_exibidos
-    titulo = "Cofre antes da primeira expansão: só o estado inicial" if k == 0 else f"Cofre após o passo {k}"
+    titulo = "O cofre antes do primeiro passo: só a situação inicial" if k == 0 else f"O cofre após o passo {k}"
     rotacoes = [P(f"Rotação {e.tipo} no nó {formatar_chave(e.chave)}", cls="mono rotacao-feita")
                 for e in cofre.rotacoes]
     return Div(
         H3(titulo),
+        como_ler_um_no(cofre.arvore, fase.componentes),
         Div(desenhar_avl(cofre.arvore, cofre.respostas, {e.chave for e in cofre.rotacoes}), cls="avl-rolavel"),
-        COMO_LER_A_ARVORE,
         *rotacoes,
         cls="painel cofre",
     )
 
 
-def passo(p: PassoDeBusca):
+def como_ler_um_no(exemplo, componentes: tuple[str, ...]):
+    """Legenda das siglas dos nós, explicando parte por parte a chave do nó do topo da árvore."""
+    significados = {
+        "posicao": lambda v: f"posição: a ÍRIS está no sistema {v}",
+        "pistas": lambda v: "pistas: a = autenticação, s = sequência, ∅ = nenhuma",
+        "creditos": lambda v: f"créditos restantes: {v}",
+        "portas": lambda v: "portas liberadas: F e/ou G; ∅ = nenhuma",
+    }
+    partes = [Li(Code(rotulo_curto((valor,))), " ", significados[c](valor))
+              for c, valor in zip(componentes, exemplo.chave)]
+    partes.append(Li(Code(rotulo_balanceamento(exemplo)), " ",
+                     f"altura do nó ({exemplo.altura}; uma folha tem altura 1) e fator de balanceamento "
+                     f"({exemplo.fator_balanceamento:+d}) = altura da esquerda − altura da direita. "
+                     "Na AVL, ele fica sempre entre −1 e +1."))
+    return Div(
+        Div(Span("Como ler um nó", cls="forte"),
+            Div(Span(rotulo_curto(exemplo.chave), cls="no-exemplo-chave"),
+                Span(rotulo_balanceamento(exemplo), cls="no-exemplo-balanco"), cls="no-exemplo")),
+        Div(P(f"O nó do topo, {rotulo_curto(exemplo.chave)}, é a chave {formatar_chave(exemplo.chave)}:",
+              cls="dica"),
+            Ul(*partes, cls="partes-do-no"),
+            P("Passe o mouse sobre um nó para ver a chave completa.", cls="apagado dica")),
+        cls="como-ler",
+    )
+
+
+def passo(p: PassoDeBusca, k: int, fase: Fase4):
     linhas, classes = [], []
     for g in p.gerados:
         linhas.append((g.no.acao, formatar_estado(g.no.estado), formatar_chave(g.chave), g.classificacao.value))
         classes.append("destaque" if g.classificacao is Classificacao.COLISAO else "")
     fila = " | ".join(formatar_estado(e) for e in p.fronteira) or "vazia"
     return Div(
-        H3(f"Expandindo {formatar_estado(p.no.estado)}"),
-        tabela(("Para", "Estado gerado", "Chave", "No cofre"), linhas, classes) if linhas
-        else P("Nenhum movimento válido a partir daqui.", cls="apagado"),
-        P(Span("Fila: ", cls="apagado"), Span(fila, cls="mono")),
+        H3(f"Passo {k}: a ÍRIS está {onde_esta(fase, p.no.estado)} e tenta ir a cada vizinho"),
+        tabela(("Vai para", "Situação nova", "Chave", "Resposta do cofre"), linhas, classes) if linhas
+        else P("Nenhum movimento possível a partir daqui.", cls="apagado"),
+        P(Span("Na fila para os próximos passos: ", cls="apagado"), Span(fila, cls="mono")),
     )
 
 
@@ -172,6 +291,9 @@ def final(fase: Fase4):
     )
 
 
+# --- 3. Consultas ao cofre ---------------------------------------------------------------------
+
+
 def consultas(fase: Fase4, consulta: ConsultaAoCofre | None):
     sistemas = [Option(f"{v.id} · {v.nome}", value=v.id) for v in fase.grafo.vertices()]
     pistas = [Label(Input(type="checkbox", name="pistas", value=p), nome_da_pista(p), cls="marcar")
@@ -181,7 +303,9 @@ def consultas(fase: Fase4, consulta: ConsultaAoCofre | None):
         ("Estado nunca visitado (não encontrado)", "✓" if fase.consultou_inexistente else "pendente"),
     ]
     return Div(
-        H2("Consulta ao cofre"),
+        H2("3. Consulte o cofre"),
+        P("Monte uma situação e peça ao cofre para procurá-la. Um estado visitado é qualquer nó da "
+          "árvore acima; um nunca visitado é uma combinação que não aparece nela.", cls="apagado"),
         formulario(
             "/fase4/consultar",
             Div(
@@ -213,9 +337,19 @@ def resultado_consulta(fase: Fase4, c: ConsultaAoCofre):
     )
 
 
+# --- Rotas -------------------------------------------------------------------------------------
+
+
 @rotas("/fase4")
 def get(session):
     return com_fase(session, 4, tela_fase4)
+
+
+@rotas("/fase4/comparar")
+def post(session, componentes: list[str] = None):
+    """Prévia redesenhada a cada marcação (htmx); não altera a partida."""
+    jogo = jogos.obter(session)
+    return comparador(jogo.fase4, tuple(componentes or ())) if jogo else ""
 
 
 @rotas("/fase4/explorar")
