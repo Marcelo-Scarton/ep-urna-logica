@@ -1,19 +1,23 @@
 """Ponto de entrada do jogo: `uv run urna` e abrir http://127.0.0.1:5001 no navegador.
 
-Endereço e porta podem vir do ambiente (``HOST`` e ``PORT``): é assim que a hospedagem
-(Render) publica o jogo. Sem essas variáveis, o jogo roda só no próprio computador.
+Na hospedagem (Render), a porta vem da variável de ambiente ``PORT``; nesse caso o jogo
+atende conexões externas (``0.0.0.0``). Sem ``PORT``, roda só no próprio computador.
 """
 
 import os
 
 import uvicorn
 
-HOST_PADRAO = "127.0.0.1"
-PORTA_PADRAO = 5001
+HOST_LOCAL = "127.0.0.1"
+HOST_PUBLICO = "0.0.0.0"
+PORTA_LOCAL = 5001
 
 
 def endereco() -> tuple[str, int]:
-    return os.environ.get("HOST", HOST_PADRAO), int(os.environ.get("PORT", PORTA_PADRAO))
+    porta = os.environ.get("PORT")
+    if porta is None:
+        return HOST_LOCAL, PORTA_LOCAL
+    return HOST_PUBLICO, int(porta)
 
 
 def main() -> None:

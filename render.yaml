@@ -1,5 +1,7 @@
 # Blueprint do Render: publica o jogo como Web Service gratuito a partir do branch main.
 # O Render detecta o uv.lock e usa o uv; a versão do Python vem de .python-version.
+# Nenhuma variável de ambiente é necessária: o Render define PORT, e o jogo passa a atender
+# conexões externas. A chave da sessão é gerada pelo FastHTML (.sesskey) a cada início.
 services:
   - type: web
     name: urna-logica
@@ -7,11 +9,6 @@ services:
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: uv sync --frozen --no-dev
-    startCommand: uv run --frozen --no-dev urna
+    buildCommand: uv sync --frozen && uv cache prune --ci
+    startCommand: uv run --frozen urna
     healthCheckPath: /
-    envVars:
-      - key: HOST
-        value: 0.0.0.0
-      - key: URNA_CHAVE_SESSAO
-        generateValue: true
