@@ -117,3 +117,61 @@ def test_reiniciar_remove_selo():
     fase.consultar("F", frozenset(), 6)
     fase.reiniciar()
     assert not fase.selo and fase.exploracao is None
+
+
+# --- Cofre passo a passo e objetivo (exibição) ------------------------------------------------
+
+
+def test_cofre_no_passo_reconstitui_a_arvore_final():
+    fase = explorada()
+    assert fase.cofre_no_passo().arvore == fase.exploracao.cofre.arvore.instantaneo()
+
+
+def test_cofre_antes_do_primeiro_passo_tem_so_o_estado_inicial():
+    fase = Fase4()
+    fase.explorar(COMPLETA)
+    cofre = fase.cofre_no_passo()
+    assert cofre.arvore.chave == fase.inicial.chave(COMPLETA)
+    assert cofre.arvore.esquerda is None and cofre.arvore.direita is None
+    assert cofre.respostas == {} and cofre.rotacoes == []
+
+
+def test_cofre_no_passo_cresce_e_mostra_as_respostas_do_ultimo_passo():
+    fase = Fase4()
+    fase.explorar(("posicao",))
+    tamanhos, colisoes = [], 0
+    while not fase.terminou:
+        passo = fase.proximo_passo()
+        cofre = fase.cofre_no_passo()
+        primeira_resposta = {}
+        for g in passo.gerados:
+            primeira_resposta.setdefault(g.chave, g.classificacao)
+        assert cofre.respostas == primeira_resposta
+        colisoes += list(cofre.respostas.values()).count(Classificacao.COLISAO)
+        tamanhos.append(_tamanho(cofre.arvore))
+    assert tamanhos == sorted(tamanhos)  # o cofre nunca perde estados
+    assert colisoes > 0  # só a posição: as colisões aparecem na árvore
+
+
+def test_rotacoes_por_passo_somam_o_total():
+    fase = Fase4()
+    fase.explorar(COMPLETA)
+    total = 0
+    while not fase.terminou:
+        fase.proximo_passo()
+        total += len(fase.cofre_no_passo().rotacoes)
+    assert total == fase.exploracao.rotacoes
+
+
+def test_objetivos_marcados_conforme_o_jogador_cumpre():
+    fase = Fase4()
+    assert [feito for _, feito in fase.objetivos] == [False, False]
+    fase = explorada()
+    assert [feito for _, feito in fase.objetivos] == [True, False]
+    fase.consultar("H", frozenset({AUTENTICACAO}), 2)
+    fase.consultar("F", frozenset(), 6)
+    assert [feito for _, feito in fase.objetivos] == [True, True]
+
+
+def _tamanho(no):
+    return 0 if no is None else 1 + _tamanho(no.esquerda) + _tamanho(no.direita)

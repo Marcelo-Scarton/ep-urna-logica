@@ -27,6 +27,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 | `web/componentes.py` | Página, menu superior, barra da partida (analista, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
 | `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem (2 e 5), mapa (3 e 5), solver e árvore de busca (5 e Resolver). |
 | `web/mapa_svg.py` | Desenho do mapa. |
+| `web/avl_svg.py` | Desenho da árvore AVL do cofre (Fase 4), com destaques por passo e caminho de consulta. |
 | `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
 | `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções. |
 
@@ -45,10 +46,13 @@ e reinício; a narrativa deve ajudar a entender as regras.
   o tamanho do histórico); mensagens de recusa e de impasse.
 - **Fase 3**: mapa, painel com os quatro componentes do estado (seção 7.3), caminho, Desfazer;
   avisos de trecho repetido e de impasse. As pistas ficam ocultas até serem coletadas.
-- **Fase 4**: chave por caixas de seleção; "Próximo passo" mostra o estado expandido, os gerados
-  com chave e classificação (novo, repetido, colisão) e a fila; "Executar tudo"; ao final, fala
-  da ÍRIS, métricas, árvore AVL desenhada e registro de rotações (antes/depois); consultas ao
-  cofre com o caminho percorrido na árvore.
+- **Fase 4**: quadro "Objetivo da fase" com as duas exigências do selo marcadas conforme são
+  cumpridas; chave por caixas de seleção; legenda de novo, repetido, colisão e rotação junto dos
+  contadores; a cada "Próximo passo", a árvore AVL do cofre como estava naquele passo (em SVG:
+  chave curta, altura e FB de cada nó; nós inseridos, repetidos, em colisão e rotacionados em
+  destaque; rotações do passo listadas), o estado expandido, os gerados com chave e
+  classificação e a fila; "Executar tudo"; ao final, fala da ÍRIS, métricas e registro de
+  rotações (subárvore antes/depois); consultas ao cofre com o caminho destacado na árvore.
 - **Fase 5**: trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
   relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
 - **Resolver**: sem campos; informa que usa os mesmos dados da partida e a zona que analisará na

@@ -12,7 +12,6 @@ from fasthtml.common import (
     Li,
     Option,
     P,
-    Pre,
     Select,
     Span,
     Summary,
@@ -328,10 +327,6 @@ def arvore_de_busca(r: ResultadoExploracao):
         Ul(item(raiz)),
         cls="arvore",
     )
-
-
-def desenho_avl(instantaneo):
-    return Pre(instantaneo.desenhar() if instantaneo else "(vazia)")
 
 
 def arvores_de_busca(comparacao: ComparacaoSolver):

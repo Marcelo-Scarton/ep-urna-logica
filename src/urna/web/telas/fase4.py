@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, Button, Div, Input, Label, Option, P, Select, Span
+from fasthtml.common import H2, H3, APIRouter, Button, Div, Input, Label, Li, Ol, Option, P, Select, Span, Ul
 
 from urna.core.busca import PassoDeBusca
 from urna.core.cofre import Classificacao
 from urna.core.mapas import AUTENTICACAO, SEQUENCIA
 from urna.game.fase4 import ConsultaAoCofre, Fase4
 from urna.game.jogo import Jogo
+from urna.web.avl_svg import desenhar_avl
 from urna.web.componentes import (
     acao,
     expansivel,
@@ -23,13 +24,27 @@ from urna.web.componentes import (
     titulo_da_fase,
 )
 from urna.web.narrativa import ABERTURAS_DAS_FASES
-from urna.web.paineis import desenho_avl, tabela
+from urna.web.paineis import tabela
 from urna.web.sessao import com_fase
 from urna.web.telas.fases_1_a_3 import selo_ou_nada
 
 rotas = APIRouter()
 
-CLASSES = {Classificacao.NOVO: "ok", Classificacao.REPETIDO: "apagado", Classificacao.COLISAO: "erro"}
+LEGENDA = (
+    ("novo", "novo", "chave inédita: o estado entra no cofre e será explorado"),
+    ("repetido", "repetido", "a chave já está no cofre com o mesmo estado: descartar é correto"),
+    ("colisao", "colisão", ("a chave já está no cofre com outro estado: a chave está incompleta "
+                            "e um estado que deveria ser explorado foi descartado")),
+    ("rotacao", "rotação", "nó desbalanceado (|FB| > 1) que foi rotacionado neste passo"),
+)
+
+
+COMO_LER_A_ARVORE = P(
+    "Cada nó mostra a chave curta — posição, pistas (a = autenticação, s = sequência, ∅ = nenhuma) e "
+    "créditos; ex.: Ha2 — e, embaixo, a altura h e o fator de balanceamento. Passe o mouse sobre um "
+    "nó para ver a chave completa.",
+    cls="apagado dica",
+)
 
 
 def tela_fase4(jogo: Jogo, aviso=None, consulta=None):
@@ -38,6 +53,7 @@ def tela_fase4(jogo: Jogo, aviso=None, consulta=None):
         "Fase 4",
         titulo_da_fase(4),
         iris(*ABERTURAS_DAS_FASES[4]),
+        quadro_objetivo(fase),
         H2("Chave de estado"),
         formulario_chave(fase),
         resultado(aviso),
@@ -45,6 +61,22 @@ def tela_fase4(jogo: Jogo, aviso=None, consulta=None):
         consultas(fase, consulta) if fase.exploracao_bem_sucedida else "",
         selo_ou_nada(jogo, 4),
         jogo=jogo,
+    )
+
+
+def quadro_objetivo(fase: Fase4):
+    """As duas exigências do selo, marcadas conforme o jogador as cumpre."""
+    itens = [
+        Li(Span("✓" if feito else str(i), cls="marcador"), texto, cls="feita" if feito else None)
+        for i, (texto, feito) in enumerate(fase.objetivos, start=1)
+    ]
+    return Div(
+        H3("Objetivo da fase"),
+        Ol(*itens, cls="checklist"),
+        P("A rota existe (você a percorreu na Fase 3). O desafio é a chave: ela precisa distinguir "
+          "situações que permitem ações diferentes, sem que dois estados diferentes caiam na mesma chave.",
+          cls="dica apagado"),
+        cls="painel objetivo",
     )
 
 
@@ -61,9 +93,10 @@ def exploracao(fase: Fase4):
     r = fase.exploracao
     k, total = fase.passos_exibidos, len(r.passos)
     controles = Div(
-        acao("Próximo passo", "/fase4/passo") if not fase.terminou else "",
+        acao("Próximo passo", "/fase4/passo", classe="principal") if not fase.terminou else "",
         acao("Executar tudo", "/fase4/tudo") if not fase.terminou else "",
         Span(f"passo {k} de {total}", cls="apagado mono"),
+        cls="controles",
     )
     exibidos = r.passos[:k]
     gerados = [g for p in exibidos for g in p.gerados]
@@ -76,8 +109,31 @@ def exploracao(fase: Fase4):
         H2("Exploração da ÍRIS (BFS)"),
         controles,
         contadores,
+        legenda(),
+        cofre_do_passo(fase),
         passo(exibidos[-1]) if exibidos else P("Clique em Próximo passo para ver a primeira expansão.", cls="apagado"),
         final(fase) if fase.terminou else "",
+    )
+
+
+def legenda():
+    return Ul(*[Li(Span(nome, cls=f"amostra {classe}"), " ", explicacao) for classe, nome, explicacao in LEGENDA],
+              cls="legenda-avl")
+
+
+def cofre_do_passo(fase: Fase4):
+    """A AVL como estava depois do passo exibido, com o que o cofre respondeu nesse passo."""
+    cofre = fase.cofre_no_passo()
+    k = fase.passos_exibidos
+    titulo = "Cofre antes da primeira expansão: só o estado inicial" if k == 0 else f"Cofre após o passo {k}"
+    rotacoes = [P(f"Rotação {e.tipo} no nó {formatar_chave(e.chave)}", cls="mono rotacao-feita")
+                for e in cofre.rotacoes]
+    return Div(
+        H3(titulo),
+        Div(desenhar_avl(cofre.arvore, cofre.respostas, {e.chave for e in cofre.rotacoes}), cls="avl-rolavel"),
+        COMO_LER_A_ARVORE,
+        *rotacoes,
+        cls="painel cofre",
     )
 
 
@@ -105,15 +161,13 @@ def final(fase: Fase4):
             [(" → ".join(["A", *r.acoes]) if r.encontrou else "não encontrada", r.cofre.inseridos,
               r.altura_avl, r.rotacoes, r.repetidos, r.colisoes)],
         ),
-        expansivel("Árvore AVL do cofre", desenho_avl(r.cofre.arvore.instantaneo()),
-                   detalhe="chave, altura h e fator de balanceamento FB de cada nó"),
         expansivel(
             "Registro de rotações",
             *[Div(P(f"{i}. Rotação {e.tipo} no nó {formatar_chave(e.chave)}", cls="mono"),
-                  Div(Div(P("Antes", cls="apagado"), desenho_avl(e.antes)),
-                      Div(P("Depois", cls="apagado"), desenho_avl(e.depois)), cls="colunas"))
+                  Div(Div(P("Antes", cls="apagado"), Div(desenhar_avl(e.antes, rotacionados={e.chave}), cls="avl-rolavel")),
+                      Div(P("Depois", cls="apagado"), Div(desenhar_avl(e.depois), cls="avl-rolavel")), cls="colunas"))
               for i, e in enumerate(eventos, start=1)],
-            detalhe=f"{len(eventos)} rotações, com a árvore antes e depois de cada uma",
+            detalhe=f"{len(eventos)} rotações, com a subárvore antes e depois de cada uma",
         ),
     )
 
@@ -138,16 +192,25 @@ def consultas(fase: Fase4, consulta: ConsultaAoCofre | None):
                 cls="linha-form",
             ),
         ),
-        resultado_consulta(consulta) if consulta else "",
+        resultado_consulta(fase, consulta) if consulta else "",
         tabela(("Consulta exigida", "Situação"), feitas),
     )
 
 
-def resultado_consulta(c: ConsultaAoCofre):
+def resultado_consulta(fase: Fase4, c: ConsultaAoCofre):
     caminho = " → ".join(formatar_chave(ch) for ch in c.caminho) or "(árvore vazia)"
     texto = f"{formatar_estado(c.estado)}: {'encontrado' if c.encontrado else 'não encontrado'}"
-    return Div(mensagem(texto, "ok" if c.encontrado else "alerta"),
-               P(Span("Caminho na árvore: ", cls="apagado"), Span(caminho, cls="mono")))
+    return Div(
+        mensagem(texto, "ok" if c.encontrado else "alerta"),
+        P(Span("Caminho na árvore: ", cls="apagado"), Span(caminho, cls="mono")),
+        Div(
+            Div(desenhar_avl(fase.exploracao.cofre.arvore.instantaneo(), caminho=c.caminho,
+                             descricao="Caminho da consulta na árvore AVL"), cls="avl-rolavel"),
+            P("Em cada nó a busca compara a chave procurada e desce à esquerda (menor) ou à direita "
+              "(maior): no máximo uma comparação por nível, O(h) = O(log n).", cls="apagado dica"),
+            cls="painel cofre",
+        ),
+    )
 
 
 @rotas("/fase4")

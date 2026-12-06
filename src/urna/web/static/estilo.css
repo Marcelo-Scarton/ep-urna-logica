@@ -403,3 +403,50 @@ select:disabled { background: var(--superficie-2); color: var(--apagado); cursor
 }
 .meta.feita { border-style: solid; border-color: #a9d8bf; background: var(--sucesso-fundo); color: var(--sucesso); }
 .meta.proxima { border-style: solid; border-color: var(--primaria); background: var(--primaria-clara); color: var(--primaria); font-weight: 700; }
+
+/* --- Fase 4: objetivo, legenda e árvore AVL do cofre ----------------------------------------- */
+
+.checklist { list-style: none; margin: .4rem 0 .6rem; padding: 0; display: grid; gap: .4rem; }
+.checklist li { display: flex; align-items: center; gap: .6rem; }
+.checklist .marcador {
+  flex: none; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  font-size: .78rem; font-weight: 700; background: var(--borda); color: var(--apagado);
+}
+.checklist li.feita { color: var(--sucesso); }
+.checklist li.feita .marcador { background: var(--sucesso); color: #fff; }
+
+.controles { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .5rem 0 1rem; }
+
+.legenda-avl { list-style: none; padding: 0; margin: .6rem 0 1rem; display: grid; gap: .3rem; font-size: .88rem; }
+.amostra {
+  display: inline-block; min-width: 5.2rem; text-align: center; font-family: var(--mono); font-size: .78rem;
+  padding: .05rem .4rem; border-radius: var(--raio); border: 1.5px solid var(--borda-forte); background: var(--superficie);
+}
+.amostra.novo { background: var(--sucesso-fundo); border-color: var(--sucesso); color: var(--sucesso); }
+.amostra.repetido { border-style: dashed; color: var(--apagado); }
+.amostra.colisao { background: var(--erro-fundo); border-color: var(--erro); color: var(--erro); }
+.amostra.rotacao { border-color: var(--alerta-borda); border-width: 2.5px; color: var(--alerta); }
+
+/* A árvore final tem dezenas de nós: o painel usa a largura da janela, não só a da coluna */
+.cofre { position: relative; left: 50%; transform: translateX(-50%); width: calc(100vw - 3rem); max-width: 1600px; margin: 1rem 0; }
+.cofre h3 { margin-top: 0; }
+.avl-rolavel { overflow-x: auto; padding-bottom: .3rem; }
+.avl { display: block; margin: 0 auto; max-width: 100%; height: auto; }  /* árvore larga: reduz para caber */
+@media (max-width: 700px) { .avl { max-width: none; } }                  /* celular: rolagem lateral */
+.avl .ligacao { stroke: #c4ccd7; stroke-width: 1.5; }
+.avl .ligacao.caminho { stroke: var(--primaria); stroke-width: 3; }
+.avl .no-avl rect { fill: var(--superficie); stroke: var(--borda-forte); stroke-width: 1.5; }
+.avl .rotulo { fill: var(--texto); font-family: var(--mono); font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.avl .balanco { fill: var(--apagado); font-family: var(--mono); font-size: 8.5px; text-anchor: middle; }
+.avl .no-avl.novo rect { fill: var(--sucesso-fundo); stroke: var(--sucesso); stroke-width: 2; }
+.avl .no-avl.novo { animation: surgir .5s ease-out; transform-box: fill-box; transform-origin: center; }
+.avl .no-avl.repetido rect { stroke-dasharray: 4 3; stroke: var(--apagado); stroke-width: 2; }
+.avl .no-avl.colisao rect { fill: var(--erro-fundo); stroke: var(--erro); stroke-width: 2.5; }
+.avl .no-avl.colisao .rotulo { fill: var(--erro); font-weight: 700; }
+.avl .no-avl.rotacao rect { stroke: var(--alerta-borda); stroke-width: 3; }
+.avl .no-avl.caminho rect { fill: var(--primaria-clara); stroke: var(--primaria); stroke-width: 2.5; }
+.avl .avl-vazia { fill: var(--apagado); font-family: var(--sans); font-size: 13px; }
+.rotacao-feita { color: var(--alerta); margin: .3rem 0 0; }
+
+@keyframes surgir { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .avl .no-avl.novo { animation: none; } }

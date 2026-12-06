@@ -120,8 +120,10 @@ def test_campanha_completa_pelo_navegador(cliente):
 
     # Fase 4
     texto = cliente.post("/fase4/explorar", data={"componentes": ["posicao"]}).text
-    assert "passo 0 de" in texto
-    assert "Expandindo" in cliente.post("/fase4/passo").text
+    assert "passo 0 de" in texto and "Objetivo da fase" in texto
+    assert "só o estado inicial" in texto and 'class="avl"' in texto
+    texto = cliente.post("/fase4/passo").text
+    assert "Expandindo" in texto and "Cofre após o passo 1" in texto
     assert "Não encontrei rota" in cliente.post("/fase4/tudo").text
     cliente.post("/fase4/explorar", data={"componentes": ["posicao", "pistas", "creditos"]})
     texto = cliente.post("/fase4/tudo").text
@@ -129,6 +131,7 @@ def test_campanha_completa_pelo_navegador(cliente):
     cliente.post("/fase4/consultar", data={"posicao": "H", "pistas": ["autenticacao"], "creditos": "2"})
     texto = cliente.post("/fase4/consultar", data={"posicao": "F", "creditos": "6"}).text
     assert "não encontrado" in texto and "Selo da Memória conquistado" in texto
+    assert "Caminho da consulta na árvore AVL" in texto
     cliente.post("/avancar")
 
     # Fase 5

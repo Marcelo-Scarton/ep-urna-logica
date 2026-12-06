@@ -373,8 +373,9 @@ O jogador marca os componentes da chave: posição, pistas, créditos, portas li
 - Cada nó do cofre guarda a chave **e** o estado completo, o que permite detectar colisões mesmo
   quando, por sorte, a rota ainda é encontrada.
 - Controles: "Próximo passo" e "Executar tudo".
-- Exibição: fila da BFS, estado atual, chave, resultado da busca, árvore AVL (chave, altura e
-  fator de balanceamento de cada nó), registro de rotações (tipo e nó) e contadores (inseridos,
+- Exibição: objetivo da fase (as duas exigências da seção 4.6, marcadas ao serem cumpridas),
+  fila da BFS, estado atual, chave, resultado da busca, árvore AVL **a cada passo** (chave,
+  altura e fator de balanceamento de cada nó, com os nós do último passo em destaque), registro de rotações (tipo e nó) e contadores (inseridos,
   repetidos, colisões, rotações, altura).
 
 ### 4.4. Resultado por tipo de chave
