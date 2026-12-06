@@ -28,3 +28,10 @@ src/urna/
 tests/      testes automatizados (pytest)
 docs/       documentação das etapas de desenvolvimento e registro de uso de IAG
 ```
+
+## Relatório técnico
+
+```bash
+uv run python scripts/gerar_metricas.py      # atualiza docs/05-metricas.md
+uv run python scripts/gerar_relatorio_pdf.py # gera docs/relatorio-tecnico.pdf (requer Google Chrome)
+```
