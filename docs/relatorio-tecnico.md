@@ -29,8 +29,9 @@ Cada fase é um enigma que só se resolve com uma estrutura de dados ou um algor
 | 4 — O Cofre dos Estados | Montar a chave de estado que não confunde situações diferentes | Árvore AVL, chave canônica, BFS | Memória |
 | 5 — A Auditoria Final | Integrar tudo: lote → conferência → triagem → rota → solver → relatório | Todas as anteriores; BFS × DFS | Verificação |
 
-Além da campanha, o menu **Resolver** executa o modo automático (BFS e DFS) em dois cenários e
-mostra métricas, árvores de busca e ordem de visita.
+Além da campanha, o menu **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com
+a seed da partida, resolvendo cada uma por busca, e mostra as jogadas, as métricas, as árvores de
+busca e a comparação BFS × DFS nos mapas das Fases 3 e 5.
 
 ## 2. História, fases, regras e condições de vitória
 
@@ -139,7 +140,7 @@ entre regras, estruturas, algoritmos, interface e dados de entrada (seção 12):
 | Camada | Módulos | Responsabilidade |
 |---|---|---|
 | `core/` | `pilha`, `fila`, `lista_ligada`, `avl`, `no`, `ordenacao`, `grafo`, `estado`, `busca`, `cofre`, `registro`, `evidencia`, `gerador`, `mapas`, `medicao`, `resultado` | Estruturas de dados e algoritmos, sem conhecer o jogo |
-| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
+| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `jogador_automatico`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
 | `web/` | `app`, `sessao`, `componentes`, `paineis`, `mapa_svg`, `narrativa`, `telas/` | Apresentação; nenhuma regra |
 
 Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5), `Triagem` (2 e 5),
@@ -225,6 +226,15 @@ observa passo a passo. No solver, as duas são executadas e comparadas.
 O solver (`game/solver.py`) monta o cenário e executa BFS e DFS com as mesmas `RegrasDeMovimento`
 do modo manual; não há solução paralela nem resposta fixa. A rota do jogador é revalidada movimento
 a movimento pelas mesmas regras (verificação C5).
+
+O modo automático (`game/jogador_automatico.py`) estende o solver à partida inteira. Para as fases
+que não são de mapa, ele define problemas de busca sobre as próprias jogadas, com a mesma interface
+`ProblemaDeBusca` e a mesma BFS com cofre AVL: na ordenação, cada sucessor é uma cópia do lote
+depois de uma ordenação aceita (critério × algoritmo); na triagem, uma cópia da triagem depois de
+uma ação aceita por R1/R2. Na Fase 4, tenta as chaves de estado da menor para a maior até a
+exploração não ter colisões. A solução encontrada é então jogada em uma partida separada pelos
+métodos do modo manual, de modo que cada ação passa pelas mesmas validações; um teste troca a regra
+de custódia por uma que recusa tudo e confirma que a partida automática para na Fase 2, sem selo.
 
 ## 7. Estratégia e resultados dos testes
 

@@ -216,8 +216,3 @@ def test_mais_condicoes_mais_estados():
 )
 def test_validar_rota_recusa(caminho, trecho):
     assert trecho in Solver.validar_rota(Cenario.mapa_da_fase5({1}), caminho).mensagem
-
-
-def test_secoes_da_seed_coincidem_com_a_partida():
-    fase = jogar_ate_o_mapa(seed=7, zona=2)
-    assert Fase5.secoes_da_seed(7, 2) == fase.secoes_exigidas

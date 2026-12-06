@@ -496,10 +496,25 @@ RS–S4, RS–H, B–S3.
 O **modo automático** (seção 1.1 do enunciado) é o sistema buscando sozinho a solução com BFS e
 DFS. Aparece em dois lugares, com o mesmo código:
 
-- **Menu "Resolver"** (RF01): independente da campanha; permite demonstrar o solver sem jogar.
+- **Menu "Resolver"** (RF01): a ÍRIS **joga a partida inteira** sozinha, sem nenhuma escolha
+  humana: a seed é a da partida em andamento (ou a padrão, 42) e a zona da Fase 5 é derivada dela
+  (`seed mod 3 + 1`). Cada fase é resolvida por busca (`game/jogador_automatico.py`), e a solução é
+  jogada em uma partida separada pelos mesmos métodos do modo manual; a partida da pessoa não muda.
+  - Fases 1 e 5 (ordenação): BFS sobre as ordenações possíveis (critério de 1 a 3 campos × algoritmo);
+    cada sucessor é uma cópia do lote após uma ordenação aceita; o objetivo é a aprovação de V1 e V2.
+    A BFS encontra a solução com o menor número de ordenações.
+  - Fases 2 e 5 (triagem): BFS sobre as ações da triagem (sem Desfazer, pois a busca já volta
+    atrás); cada ação passa por R1/R2; a chave do estado é o conteúdo de fila, pilha, custódia e
+    quarentena.
+  - Fases 3 e 5 (mapa): BFS e DFS no cenário da fase; a rota da BFS é jogada.
+  - Fase 4 (cofre): tenta as chaves de estado da menor para a maior até a BFS não ter colisões
+    e consulta estados até achar um visitado e um nunca visitado.
+
+  Se as regras recusarem alguma ação, a fase fica sem selo e a partida automática para ali, como
+  no modo manual.
 - **Final da Fase 5**: o jogo **valida** a rota feita manualmente pelo jogador (refazendo cada
   movimento pelas mesmas funções de regra) e **executa** o modo automático no mesmo cenário, para
-  comparar ("Sua rota custou 9 créditos. Minha BFS encontrou uma de 8, e a DFS uma de 10.").
+  comparar ("A rota percorrida custou 9 créditos. Minha BFS encontrou uma de 8, e a DFS uma de 10.").
   Atende à seção 9.1: solução encontrada ou validada pelo solver; jogo manual e solver
   demonstrados.
 
@@ -541,9 +556,9 @@ gerou. Exibição em formato recuado, com nós expansíveis e o caminho da solu�
 Variações do cenário 2 para discutir o efeito das condições adicionais: 2a (1 seção exigida),
 2b (2 seções), 2c (4 seções).
 
-**Configuração no menu "Resolver"**: o usuário escolhe o cenário; no cenário 2, marca diretamente
-as seções exigidas (padrão) ou informa uma seed, que gera lote, divergências e seções exigidas
-(para reproduzir uma partida).
+**No menu "Resolver"**, a partida automática percorre os dois cenários (Fase 3 e Fase 5 da
+seed) e mostra a comparação BFS × DFS em cada um. As variações 2a, 2b e 2c ficam nas métricas
+(`docs/05-metricas.md`), geradas por script.
 
 ### 5.6. Relatório de consistência e veredito
 

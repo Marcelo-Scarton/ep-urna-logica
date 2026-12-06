@@ -6,6 +6,7 @@ import re
 import pytest
 from starlette.testclient import TestClient
 
+from urna.game.jogo import Jogo
 from urna.game.solver import Solver
 from urna.game.triagem import RegrasDeCustodia
 from urna.web.app import app
@@ -154,20 +155,29 @@ def test_campanha_completa_pelo_navegador(cliente):
 # --- Resolver e Resultados ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "dados, trecho",
-    [
-        ({"cenario": "1"}, "Cenário 1"),
-        ({"cenario": "2", "secoes": ["1", "3"]}, "Cenário 2 (seções 1, 3)"),
-        ({"cenario": "seed", "seed": "7", "zona": "2"}, "Cenário 2"),
-        ({"cenario": "2"}, "Marque ao menos uma seção"),
-    ],
-)
-def test_resolver(cliente, dados, trecho):
-    texto = cliente.post("/resolver", data=dados).text
-    assert trecho in texto
-    if "Marque" not in trecho:
-        assert "BFS" in texto and "Árvore de busca" in texto
+def test_resolver_nao_pede_escolhas(cliente):
+    html = cliente.get("/resolver").text
+    assert "Executar o modo automático" in html
+    assert "<select" not in html and 'type="checkbox"' not in html and 'name="seed"' not in html
+    assert f"seed {Jogo.SEED_PADRAO} (a padrão" in html
+
+
+def test_resolver_joga_a_partida_inteira(cliente):
+    texto = cliente.post("/resolver").text
+    assert "Partida automática · seed 42" in texto
+    assert "Conquistei os cinco selos" in texto
+    for numero in range(1, 6):
+        assert f"Fase {numero} — " in texto
+    assert "Cenário 1 (mapa da Fase 3)" in texto and "Cenário 2" in texto
+    assert "Relatório de consistência" in texto and "Trilha consistente" in texto
+
+
+def test_resolver_usa_a_seed_da_partida_sem_altera_la(cliente):
+    nova_partida(cliente, seed=7)
+    assert "seed 7 (a da sua partida)" in cliente.get("/resolver").text
+    assert "Partida automática · seed 7" in cliente.post("/resolver").text
+    jogo = jogo_recente()
+    assert jogo.codinome == "Corvo" and jogo.numero_fase_atual == 1 and not jogo.selos
 
 
 def test_medicao_de_desempenho(cliente, monkeypatch):

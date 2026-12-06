@@ -51,7 +51,10 @@ e reinício; a narrativa deve ajudar a entender as regras.
   cofre com o caminho percorrido na árvore.
 - **Fase 5**: trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
   relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
-- **Resolver**: cenário 1, cenário 2 com seções marcadas ou derivadas de uma seed; tabela de
-  métricas (RF10), árvores de busca e ordem de visita (RF07).
+- **Resolver**: sem campos; mostra a seed que será usada (a da partida ou a padrão) e a zona
+  derivada dela, e um único botão, "Executar o modo automático". O resultado traz a tabela das
+  cinco fases (estratégia, estados explorados, tempo, selo), as jogadas de cada fase com a resposta
+  do jogo, a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e árvores de busca) e o
+  relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
 - **Instruções**: objetivo, resumo de cada fase e regras gerais.

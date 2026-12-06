@@ -137,11 +137,11 @@ def relatorio(r: Relatorio, selo: bool):
         H3("3. Evidências"),
         P("Custódia (ordem de horário):", cls="apagado"), sequencia(r.custodia),
         P("Quarentena (ordenada por horário com Merge Sort):", cls="apagado"), sequencia(r.quarentena, "·"),
-        H3("4. Sua rota"),
+        H3("4. Rota percorrida"),
         tabela(("Caminho", "Créditos gastos", "Laudos coletados"),
                [(" → ".join(r.caminho), r.creditos_gastos, ", ".join(nome_da_pista(p) for p in r.laudos))]),
         H3("5. Solver (mesmo cenário, mesmas regras)"),
-        iris(f"Sua rota custou {r.creditos_gastos} créditos. Minha BFS encontrou uma de {bfs.custo}, "
+        iris(f"A rota percorrida custou {r.creditos_gastos} créditos. Minha BFS encontrou uma de {bfs.custo}, "
              f"e a DFS uma de {r.solver.dfs.custo}."),
         tabela_solver(r.solver),
         Details(Summary("Árvore de busca da BFS"), arvore_de_busca(bfs)),

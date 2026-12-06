@@ -35,8 +35,9 @@ são apenas números de 1 a 5.
 | 4 — O Cofre dos Estados | Monte a **chave de estado** (posição, pistas, créditos, portas) e veja a ÍRIS explorar o mapa guardando estados numa árvore AVL, passo a passo ou de uma vez. Depois consulte o cofre. | Rota encontrada sem colisões, e duas consultas: um estado visitado e um nunca visitado. |
 | 5 — A Auditoria Final | Escolha a zona, organize o lote, faça a triagem das divergências e percorra o mapa buscando os laudos exigidos. | Relatório final com veredito "Trilha consistente". |
 
-No menu superior, **Resolver** executa o modo automático (BFS e DFS) nos mapas do jogo e mostra a árvore de
-busca e as métricas; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
+No menu superior, **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com a seed da sua
+partida (ou a padrão) e as mesmas regras, resolvendo cada fase por busca, e mostra as jogadas, as métricas, a
+comparação BFS × DFS e o relatório final, sem alterar a sua partida; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
 regras dentro do próprio jogo.
 
 ## Como executar

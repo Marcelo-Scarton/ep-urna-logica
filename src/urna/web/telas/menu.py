@@ -53,7 +53,7 @@ def get(session):
                    f"A seed, um número de {Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA}, gera os registros da partida: "
                    "a mesma seed gera sempre a mesma partida."),
                 Li(Strong("Modo automático. "),
-                   "Em Resolver, o computador resolve os mapas com BFS e DFS e mostra como explorou."),
+                   "Em Resolver, a ÍRIS joga as cinco fases sozinha, por busca, e mostra como explorou."),
                 cls="lista-funciona",
             ),
             cls="secao",

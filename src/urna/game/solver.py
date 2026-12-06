@@ -1,6 +1,6 @@
 """Modo automático (solver): BFS e DFS no mesmo cenário (docs/02-regras.md, seções 5.4 e 5.5).
 
-Usado pelo menu "Resolver" e pelo final da Fase 5, com o mesmo código e as mesmas regras do
+Usado pelo modo automático (menu "Resolver") e pelo final da Fase 5, com o mesmo código e as mesmas regras do
 modo manual (``RegrasDeMovimento``).
 """
 

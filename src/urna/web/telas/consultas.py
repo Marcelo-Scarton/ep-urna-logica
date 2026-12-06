@@ -11,12 +11,9 @@ from fasthtml.common import (
     Button,
     Details,
     Div,
-    Input,
-    Label,
     Li,
-    Option,
+    Ol,
     P,
-    Select,
     Span,
     Summary,
     Ul,
@@ -24,10 +21,13 @@ from fasthtml.common import (
 
 from urna.core.medicao import MedidorDeDesempenho
 from urna.core.resultado import ResultadoAcao
-from urna.game.fase5 import Fase5
+from urna.game.jogador_automatico import (
+    FaseAutomatica,
+    JogadorAutomatico,
+    PartidaAutomatica,
+)
 from urna.game.jogo import Jogo
-from urna.game.solver import Cenario, Solver
-from urna.web.componentes import formulario, iris, pagina, resultado
+from urna.web.componentes import formulario, iris, nome_da_pista, pagina, resultado
 from urna.web.narrativa import (
     INSTRUCOES_DAS_FASES,
     POR_QUE_BFS_E_DFS,
@@ -35,83 +35,96 @@ from urna.web.narrativa import (
 )
 from urna.web.paineis import arvore_de_busca, tabela, tabela_solver
 from urna.web.sessao import jogos
+from urna.web.telas.fase5 import relatorio
 
 rotas = APIRouter()
 
 # --- Resolver (modo automático) --------------------------------------------------------------------
 
 
-def tela_resolver(comparacao=None, aviso: ResultadoAcao | None = None):
-    secoes = [Label(Input(type="checkbox", name="secoes", value=s, checked=s in (1, 3)), f"Seção {s}", cls="marcar")
-              for s in (1, 2, 3, 4)]
+def seed_do_modo_automatico(jogo: Jogo | None) -> tuple[int, str]:
+    """A seed da partida em andamento, para comparar com o que a pessoa jogou; senão, a padrão."""
+    if jogo is not None:
+        return jogo.seed, "a da sua partida"
+    return Jogo.SEED_PADRAO, "a padrão; comece uma partida para usar outra"
+
+
+def tela_resolver(session, partida: PartidaAutomatica | None = None):
+    seed, origem = seed_do_modo_automatico(jogos.obter(session))
+    zona = JogadorAutomatico.zona_da_seed(seed)
     return pagina(
         "Resolver",
         H1("Resolver — modo automático"),
-        iris("Escolha um cenário e eu procuro a rota sozinha, com BFS e com DFS, usando as mesmas "
-             "regras e os mesmos estados do modo manual."),
-        Div(H3("Cenário"), formulario(
-            "/resolver",
-            Div(
-                Label("Mapa", Select(
-                    Option("1 · mapa da Fase 3 (8 sistemas, 6 créditos)", value="1"),
-                    Option("2 · mapa da Fase 5, seções marcadas", value="2"),
-                    Option("2 · mapa da Fase 5, seções derivadas da seed", value="seed"),
-                    name="cenario")),
-                cls="linha-form",
-            ),
-            Div(Span("Seções exigidas (cenário 2):", cls="apagado"), *secoes, cls="linha-form"),
-            Div(
-                Label("Seed", Input(type="number", name="seed", value=Jogo.SEED_PADRAO)),
-                Label("Zona", Select(*[Option(z, value=z) for z in (1, 2, 3)], name="zona")),
-                Span("(usadas só na opção \"derivadas da seed\")", cls="apagado"),
-                cls="linha-form",
-            ),
-            Button("Resolver", cls="principal"),
-        ), cls="painel"),
-        resultado(aviso),
-        resultado_solver(comparacao) if comparacao else "",
+        iris("No modo automático eu jogo a partida inteira sozinha, com as mesmas regras do modo manual. "
+             "Cada fase é resolvida por busca: não existe sequência de jogadas guardada no código.",
+             f"Vou usar a seed {seed} ({origem}) e, na Fase 5, a zona {zona}, que também sai da seed."),
+        formulario("/resolver",
+                   Button("Executar o modo automático", cls="principal"),
+                   Span("Jogando… (cerca de 1 segundo)", cls="carregando"),
+                   hx_indicator="this"),
+        resultado_automatico(partida) if partida else "",
         H2("Por que BFS e DFS?"),
         Ul(*[Li(t) for t in POR_QUE_BFS_E_DFS]),
         ativo="resolver",
     )
 
 
-def resultado_solver(comparacao):
-    cenario = comparacao.cenario
-    exigidas = ", ".join(sorted(cenario.grafo.vertice(cenario.destino).exige)) or "—"
+def resultado_automatico(partida: PartidaAutomatica):
+    linhas = [(f"Fase {f.numero}", TITULOS_DAS_FASES[f.numero], f.resumo, f.estados_explorados,
+               f"{f.tempo_ms:.1f}", "✓" if f.selo else "✗") for f in partida.fases]
+    conclusao = (f"Conquistei os cinco selos e abri o Cofre de Verificação em {partida.tempo_total_ms:.0f} ms."
+                 if partida.concluida else
+                 f"Parei na Fase {partida.fases[-1].numero}: as regras não concederam o selo.")
+    relatorio_final = partida.jogo.fase5.relatorio
     return Div(
-        H2(cenario.nome),
-        P(f"Créditos: {cenario.inicial.creditos} · exigências do destino: {exigidas}", cls="apagado mono"),
+        H2(f"Partida automática · seed {partida.seed} · zona {partida.zona}"),
+        resultado(ResultadoAcao(partida.concluida, conclusao)),
+        tabela(("Fase", "Título", "Como resolvi", "Estados explorados", "Tempo (ms)", "Selo"), linhas),
+        H2("Jogadas, fase a fase"),
+        P("Cada linha é uma ação feita na partida pelos mesmos métodos do modo manual, seguida da "
+          "resposta do próprio jogo.", cls="apagado"),
+        *[jogadas_da_fase(f) for f in partida.fases],
+        H2("BFS × DFS em dois cenários"),
+        P("O mapa da Fase 3 (8 sistemas) e o da Fase 5 (12 sistemas, com laudos exigidos) têm tamanho e "
+          "dificuldade diferentes. Nas duas fases joguei a rota da BFS, que é a mais curta.", cls="apagado"),
+        *[comparacao_no_mapa(c) for c in partida.comparacoes],
+        relatorio(relatorio_final, partida.jogo.fase5.selo) if relatorio_final else "",
+    )
+
+
+def jogadas_da_fase(fase: FaseAutomatica):
+    buscas = [(nome, "sim" if b.encontrou else "não", b.estados_explorados, f"{b.tempo_ms:.2f}")
+              for nome, b in fase.buscas]
+    return Details(
+        Summary(f"Fase {fase.numero} — {TITULOS_DAS_FASES[fase.numero]} "
+                f"({len(fase.acoes)} {'ação' if len(fase.acoes) == 1 else 'ações'})"),
+        P(fase.estrategia, cls="apagado"),
+        Ol(*[Li(a) for a in fase.acoes]),
+        tabela(("Busca", "Achou", "Estados explorados", "Tempo (ms)"), buscas),
+    )
+
+
+def comparacao_no_mapa(comparacao):
+    cenario = comparacao.cenario
+    exigidas = ", ".join(nome_da_pista(p) for p in sorted(cenario.grafo.vertice(cenario.destino).exige)) or "—"
+    return Div(
+        H3(cenario.nome),
+        P(f"Créditos: {cenario.inicial.creditos} · exigências do destino: {exigidas}", cls="apagado"),
         tabela_solver(comparacao),
         Details(Summary("Árvore de busca da BFS"), arvore_de_busca(comparacao.bfs)),
         Details(Summary("Árvore de busca da DFS"), arvore_de_busca(comparacao.dfs)),
-        Details(
-            Summary("Ordem de visita"),
-            H3("BFS"), P(" · ".join(e.posicao for e in comparacao.bfs.ordem_visita), cls="mono"),
-            H3("DFS"), P(" · ".join(e.posicao for e in comparacao.dfs.ordem_visita), cls="mono"),
-        ),
     )
 
 
 @rotas("/resolver")
-def get():
-    return tela_resolver()
+def get(session):
+    return tela_resolver(session)
 
 
 @rotas("/resolver")
-def post(cenario: str = "1", secoes: list[int] = None, seed: int = Jogo.SEED_PADRAO, zona: int = 1):
-    if cenario == "1":
-        escolhido = Cenario.mapa_da_fase3()
-    else:
-        if cenario == "seed":
-            if not 1 <= zona <= 3:
-                return tela_resolver(aviso=ResultadoAcao.recusado("Escolha uma zona de 1 a 3."))
-            secoes = Fase5.secoes_da_seed(seed, zona)
-        secoes = [s for s in (secoes or []) if 1 <= s <= 4]
-        if not secoes:
-            return tela_resolver(aviso=ResultadoAcao.recusado("Marque ao menos uma seção para o cenário 2."))
-        escolhido = Cenario.mapa_da_fase5(secoes)
-    return tela_resolver(Solver().resolver(escolhido))
+def post(session):
+    seed, _ = seed_do_modo_automatico(jogos.obter(session))
+    return tela_resolver(session, JogadorAutomatico().jogar(seed))
 
 
 # --- Resultados ------------------------------------------------------------------------------------
@@ -193,7 +206,8 @@ def get():
             Li(f"Seed: número inteiro de {Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA} que gera os registros da "
                "partida (Fase 1 e lotes da Fase 5). A mesma seed reproduz a mesma partida; as Fases 2, 3 e 4 "
                "têm dados fixos."),
-            Li("\"Resolver\" demonstra o modo automático (BFS e DFS) fora da campanha."),
+            Li("\"Resolver\" é o modo automático: a ÍRIS joga as cinco fases sozinha, com a seed da sua "
+               "partida e as mesmas regras, sem alterar a sua partida."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),
         ),
         ativo="instrucoes",

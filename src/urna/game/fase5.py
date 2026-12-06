@@ -88,12 +88,6 @@ class Fase5:
         self.etapa = Etapa.ORGANIZACAO
         return ResultadoAcao.aceito(f"Lote da zona {zona}: {self.TAMANHO_LOTE} registros recuperados.")
 
-    @classmethod
-    def secoes_da_seed(cls, seed: int, zona: int) -> list[int]:
-        """Seções que a partida desta seed e zona exigirá no mapa (menu "Resolver")."""
-        evidencias = cls._evidencias_de(cls(seed)._gerar_lote_jogavel(zona))
-        return sorted({e.secao for e in evidencias if e.assinatura_valida})
-
     def _gerar_lote_jogavel(self, zona: int) -> list[Registro]:
         """Primeiro lote da seed cuja triagem tem solução com uma pilha (seção 5.1)."""
         gerador = GeradorDeLotes(self.seed)

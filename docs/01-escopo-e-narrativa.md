@@ -148,7 +148,7 @@ Pipeline encadeado, em que o resultado de cada passo alimenta o próximo:
 | Regra | Decisão | Base no enunciado |
 |---|---|---|
 | Progressão | Fases liberadas em sequência (campanha), **sem volta**: ao avançar, a fase anterior fica concluída e não pode ser reaberta. Uma barra de progresso mostra os selos conquistados. | — |
-| Solver | Opção própria no menu principal ("Resolver"), separada da campanha; usa as mesmas regras do modo manual. | RF01; Etapa 11 |
+| Solver | Opção própria no menu principal ("Resolver"), separada da campanha: a ÍRIS joga a partida inteira por busca, com a seed da partida e as mesmas regras do modo manual, sem escolhas humanas. | RF01; Etapa 11 |
 | Reinício | Botão "Reiniciar fase" disponível apenas na fase atual: zera a fase e **remove o selo dela**, se já conquistado (o jogador precisa resolvê-la de novo para avançar). Sem efeito cascata, pois fases anteriores não podem ser reabertas. "Reiniciar jogo", pelo menu, volta à Fase 1 sem selos. | Seção 3 |
 | Desfazer | Somente nas **Fases 2 e 3**, usando a pilha de histórico. Cada fase desfaz apenas suas próprias ações. Fases 1, 4 e 5 não têm desfazer, para não aumentar a complexidade. | Seção 3 ("pelo menos um tipo de ação") |
 | Seed | Cada partida exibe a seed usada; o jogador pode informar uma seed para repetir a partida. | Seção 3; RF03 |
