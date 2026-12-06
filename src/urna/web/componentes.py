@@ -63,7 +63,7 @@ def menu_superior(ativo: str | None):
 
 
 def barra_da_partida(jogo: Jogo):
-    """Quem joga, a seed e o progresso dos cinco selos; "Reiniciar fase" separado, com confirmação."""
+    """Quem joga e o progresso dos cinco selos; "Reiniciar fase" separado, com confirmação."""
     etapas = []
     for numero, (nome, fase) in enumerate(zip(Jogo.SELOS, jogo.fases), start=1):
         situacao = "feita" if fase.selo else "atual" if numero == jogo.numero_fase_atual else ""
@@ -71,9 +71,7 @@ def barra_da_partida(jogo: Jogo):
                          Span(nome.removeprefix("Selo da "), cls="rotulo"), cls=situacao or None,
                          title=f"Fase {numero} — {TITULOS_DAS_FASES[numero]}"))
     return Div(
-        Div(Span(f"Analista {jogo.codinome}", cls="forte"),
-            Span(f"seed {jogo.seed}", cls="etiqueta",
-                 title="A seed gera os registros da partida: a mesma seed reproduz a mesma partida."), cls="identificacao"),
+        Div(Span(f"Analista {jogo.codinome}", cls="forte"), cls="identificacao"),
         Ol(*etapas, cls="progresso", aria_label="Selos de auditoria"),
         acao("Reiniciar fase", "/reiniciar-fase", classe="perigo pequeno",
              confirmar="Reiniciar a fase atual? O progresso e o selo desta fase serão perdidos."),

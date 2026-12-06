@@ -6,10 +6,9 @@ from fasthtml.common import (
     H1, H2, H3, A, APIRouter, Article, Button, Div, Input, Label, Li, P, Redirect, Section, Strong, Ul,
 )
 
-from urna.core.resultado import ResultadoAcao
 from urna.game.jogo import Jogo
-from urna.web.componentes import formulario, iris, pagina, resultado
-from urna.web.narrativa import ABERTURA_DO_JOGO, EXPLICACAO_DA_SEED, INSTRUCOES_DAS_FASES, INTRODUCAO, TITULOS_DAS_FASES
+from urna.web.componentes import formulario, iris, pagina
+from urna.web.narrativa import ABERTURA_DO_JOGO, INSTRUCOES_DAS_FASES, INTRODUCAO, TITULOS_DAS_FASES
 from urna.web.sessao import jogos, sem_partida
 
 rotas = APIRouter()
@@ -49,9 +48,6 @@ def get(session):
                 Li(Strong("Uma fase por vez. "), "Cada fase libera a seguinte quando você conquista o selo."),
                 Li(Strong("Erros não estragam a partida. "),
                    "Ações inválidas são recusadas com uma explicação; em algumas fases é possível desfazer."),
-                Li(Strong("Partidas reproduzíveis. "),
-                   f"A seed, um número de {Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA}, gera os registros da partida: "
-                   "a mesma seed gera sempre a mesma partida."),
                 Li(Strong("Modo automático. "),
                    "Em Resolver, a ÍRIS joga as cinco fases sozinha, por busca, e mostra como explorou."),
                 cls="lista-funciona",
@@ -72,30 +68,21 @@ def cartao_da_fase(numero: int):
     )
 
 
-def explicacao_da_seed() -> str:
-    return EXPLICACAO_DA_SEED.format(minima=Jogo.SEED_MINIMA, maxima=Jogo.SEED_MAXIMA, padrao=Jogo.SEED_PADRAO)
-
-
-def tela_nova_partida(jogo: Jogo | None, codinome: str = "", seed: str = "", aviso: ResultadoAcao | None = None):
-    codinome = codinome or (jogo.codinome if jogo else "")
-    seed = seed or str(jogo.seed if jogo else Jogo.SEED_PADRAO)
+@rotas("/novo")
+def get(session):
+    jogo = jogos.obter(session)
     return pagina(
         "Nova partida",
         H1("Nova partida"),
         iris(*ABERTURA_DO_JOGO),
-        resultado(aviso),
         formulario(
             "/novo",
             Div(
-                Label("Codinome", Input(type="text", name="codinome", value=codinome,
+                Label("Codinome", Input(type="text", name="codinome", value=jogo.codinome if jogo else "",
                                         placeholder=Jogo.CODINOME_PADRAO, maxlength=30)),
-                Label(f"Seed ({Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA})",
-                      Input(type="number", name="seed", value=seed, required=True, step=1,
-                            min=Jogo.SEED_MINIMA, max=Jogo.SEED_MAXIMA, aria_describedby="sobre-a-seed")),
                 Button("Começar a partida", cls="principal"),
                 cls="linha-form",
             ),
-            P(explicacao_da_seed(), id="sobre-a-seed", cls="apagado"),
         ),
         P("Uma nova partida volta à Fase 1, sem selos.", cls="apagado") if jogo else "",
         ativo="jogar",
@@ -103,17 +90,8 @@ def tela_nova_partida(jogo: Jogo | None, codinome: str = "", seed: str = "", avi
 
 
 @rotas("/novo")
-def get(session):
-    return tela_nova_partida(jogos.obter(session))
-
-
-@rotas("/novo")
-def post(session, codinome: str = "", seed: str = ""):
-    numero = int(seed) if seed.strip().isdigit() else None
-    validacao = Jogo.validar_seed(numero)
-    if not validacao:
-        return tela_nova_partida(jogos.obter(session), codinome, seed, validacao)
-    jogos.criar(session, numero, codinome)
+def post(session, codinome: str = ""):
+    jogos.criar(session, codinome)
     return Redirect("/fase1")
 
 

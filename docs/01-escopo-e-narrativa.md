@@ -148,10 +148,10 @@ Pipeline encadeado, em que o resultado de cada passo alimenta o próximo:
 | Regra | Decisão | Base no enunciado |
 |---|---|---|
 | Progressão | Fases liberadas em sequência (campanha), **sem volta**: ao avançar, a fase anterior fica concluída e não pode ser reaberta. Uma barra de progresso mostra os selos conquistados. | — |
-| Solver | Opção própria no menu principal ("Resolver"), separada da campanha: a ÍRIS joga a partida inteira por busca, com a seed da partida e as mesmas regras do modo manual, sem escolhas humanas. | RF01; Etapa 11 |
+| Solver | Opção própria no menu principal ("Resolver"), separada da campanha: a ÍRIS joga a partida inteira por busca, com os mesmos dados e as mesmas regras do modo manual, sem escolhas humanas. | RF01; Etapa 11 |
 | Reinício | Botão "Reiniciar fase" disponível apenas na fase atual: zera a fase e **remove o selo dela**, se já conquistado (o jogador precisa resolvê-la de novo para avançar). Sem efeito cascata, pois fases anteriores não podem ser reabertas. "Reiniciar jogo", pelo menu, volta à Fase 1 sem selos. | Seção 3 |
 | Desfazer | Somente nas **Fases 2 e 3**, usando a pilha de histórico. Cada fase desfaz apenas suas próprias ações. Fases 1, 4 e 5 não têm desfazer, para não aumentar a complexidade. | Seção 3 ("pelo menos um tipo de ação") |
-| Seed | Cada partida exibe a seed usada; o jogador pode informar uma seed para repetir a partida. | Seção 3; RF03 |
+| Seed | Fixa (42) dentro do jogo e não exibida ao jogador, que não teria uso para ela; garante dados reproduzíveis nos testes, nas métricas e no relatório. | Seção 3; RF03 |
 | Energia | **Créditos de acesso**, com **custo fixo de 1 crédito** por travessia de canal. Só atravessar uma conexão consome créditos (coletar pista ou liberar porta não). Movimento sem créditos suficientes é recusado. Existe apenas no mapa (Fase 3 e passo 4 da Fase 5). | Seções 7.3, 7.4, 9.1 e 15 ("energia insuficiente"); 7.4 permite custo unitário |
 
 ### 5.1. Leitura do mapa

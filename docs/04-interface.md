@@ -24,7 +24,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 |---|---|
 | `web/app.py` | Cria o app (cabeçalhos locais) e registra as rotas de cada tela. |
 | `web/sessao.py` | Uma partida em memória por sessão; acesso às fases (campanha sem volta). |
-| `web/componentes.py` | Página, menu superior, barra da partida (analista, seed, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
+| `web/componentes.py` | Página, menu superior, barra da partida (analista, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
 | `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem (2 e 5), mapa (3 e 5), solver e árvore de busca (5 e Resolver). |
 | `web/mapa_svg.py` | Desenho do mapa. |
 | `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
@@ -33,8 +33,8 @@ e reinício; a narrativa deve ajudar a entender as regras.
 ## 3. Telas
 
 - **Início (RF01)**: apresentação do jogo (história, missão, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
-- **Nova partida**: abertura da ÍRIS, codinome e seed editável, com o intervalo aceito (0 a 99999) no rótulo e um texto explicando o que ela define; seed fora do intervalo é recusada com mensagem, preservando o que foi digitado.
-- **Barra da partida (RF02)**: analista, seed, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
+- **Nova partida**: abertura da ÍRIS e codinome. A seed não aparece para o jogador: é fixa (42) dentro do jogo, para os dados serem reproduzíveis nos testes e no relatório.
+- **Barra da partida (RF02)**: analista, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
 - **Sair**: confirma antes de encerrar a partida.
 - **Fase 1**: tabela do lote, critério (até 3 campos) e algoritmo; métricas, V1, V2 e dica de
   estabilidade. Os seletores de critério são dinâmicos (htmx, rota `/ordenacao/criterios`): um
@@ -51,8 +51,8 @@ e reinício; a narrativa deve ajudar a entender as regras.
   cofre com o caminho percorrido na árvore.
 - **Fase 5**: trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
   relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
-- **Resolver**: sem campos; mostra a seed que será usada (a da partida ou a padrão) e a zona
-  derivada dela, e um único botão, "Executar o modo automático". O resultado traz a tabela das
+- **Resolver**: sem campos; informa que usa os mesmos dados da partida e a zona que analisará na
+  Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das
   cinco fases (estratégia, estados explorados, tempo, selo), as jogadas de cada fase com a resposta
   do jogo, a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e árvores de busca) e o
   relatório de consistência da Fase 5.

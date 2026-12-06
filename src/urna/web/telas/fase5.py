@@ -128,8 +128,8 @@ def relatorio(r: Relatorio, selo: bool):
     return Div(
         H2("Relatório de consistência"),
         H3("1. Lote"),
-        tabela(("Zona", "Seed", "Registros", "Conferidos", "Divergentes"),
-               [(r.zona, r.seed, r.total, r.conferidos, divergencias)]),
+        tabela(("Zona", "Registros", "Conferidos", "Divergentes"),
+               [(r.zona, r.total, r.conferidos, divergencias)]),
         H3("2. Totais por opção (registros conferidos, na ordem do código)"),
         tabela([f"Opção {o}" for o in r.totais_por_opcao], [tuple(r.totais_por_opcao.values())]),
         P("Os totais são apresentados sem classificação: a auditoria verifica a consistência dos "

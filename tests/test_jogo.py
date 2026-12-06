@@ -55,13 +55,3 @@ def test_reiniciar_jogo_mantem_a_seed_se_nao_informada():
 def test_codinome():
     assert Jogo(codinome="  Corvo ").codinome == "Corvo"
     assert Jogo(codinome="   ").codinome == Jogo.CODINOME_PADRAO != "Analista"  # evita "Analista Analista"
-
-
-def test_valores_aceitos_para_a_seed():
-    assert Jogo.validar_seed(Jogo.SEED_MINIMA)
-    assert Jogo.validar_seed(Jogo.SEED_MAXIMA)
-    assert Jogo.validar_seed(Jogo.SEED_PADRAO)
-    for invalida in (-1, Jogo.SEED_MAXIMA + 1, None):
-        recusa = Jogo.validar_seed(invalida)
-        assert not recusa
-        assert "0 a 99999" in recusa.mensagem

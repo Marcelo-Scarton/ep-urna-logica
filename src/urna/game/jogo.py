@@ -19,8 +19,7 @@ from urna.game.fase5 import Fase5
 class Jogo:
     """Uma partida, reproduzível pela seed."""
 
-    SEED_PADRAO = 42  # usada nos testes, nas métricas e no relatório técnico
-    SEED_MINIMA, SEED_MAXIMA = 0, 99_999
+    SEED_PADRAO = 42  # fixa: toda partida tem os mesmos dados (testes, métricas e relatório técnico)
     SELOS = ("Selo da Ordem", "Selo da Custódia", "Selo da Rota", "Selo da Memória", "Selo da Verificação")
 
     CODINOME_PADRAO = "Sentinela"
@@ -37,15 +36,6 @@ class Jogo:
         self.fase4 = Fase4()
         self.fase5 = Fase5(self.seed)
         self.numero_fase_atual = 1
-
-    @classmethod
-    def validar_seed(cls, seed: int | None) -> ResultadoAcao:
-        """A seed é qualquer inteiro de 0 a 99999 (``None``: não é um número inteiro)."""
-        if seed is None or not cls.SEED_MINIMA <= seed <= cls.SEED_MAXIMA:
-            return ResultadoAcao.recusado(
-                f"A seed deve ser um número inteiro de {cls.SEED_MINIMA} a {cls.SEED_MAXIMA}."
-            )
-        return ResultadoAcao.aceito()
 
     @property
     def fases(self) -> tuple:

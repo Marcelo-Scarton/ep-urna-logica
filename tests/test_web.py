@@ -6,7 +6,6 @@ import re
 import pytest
 from starlette.testclient import TestClient
 
-from urna.game.jogo import Jogo
 from urna.game.solver import Solver
 from urna.game.triagem import RegrasDeCustodia
 from urna.web.app import app
@@ -23,8 +22,8 @@ def cliente():
     return TestClient(app)
 
 
-def nova_partida(cliente, seed=42):
-    resposta = cliente.post("/novo", data={"codinome": "Corvo", "seed": str(seed)})
+def nova_partida(cliente):
+    resposta = cliente.post("/novo", data={"codinome": "Corvo"})
     assert resposta.url.path == "/fase1"
     return resposta
 
@@ -158,13 +157,12 @@ def test_campanha_completa_pelo_navegador(cliente):
 def test_resolver_nao_pede_escolhas(cliente):
     html = cliente.get("/resolver").text
     assert "Executar o modo automático" in html
-    assert "<select" not in html and 'type="checkbox"' not in html and 'name="seed"' not in html
-    assert f"seed {Jogo.SEED_PADRAO} (a padrão" in html
+    assert "<select" not in html and 'type="checkbox"' not in html and "<input" not in html
 
 
 def test_resolver_joga_a_partida_inteira(cliente):
     texto = cliente.post("/resolver").text
-    assert "Partida automática · seed 42" in texto
+    assert "Partida automática · zona 1 na Fase 5" in texto
     assert "Conquistei os cinco selos" in texto
     for numero in range(1, 6):
         assert f"Fase {numero} — " in texto
@@ -172,10 +170,9 @@ def test_resolver_joga_a_partida_inteira(cliente):
     assert "Relatório de consistência" in texto and "Trilha consistente" in texto
 
 
-def test_resolver_usa_a_seed_da_partida_sem_altera_la(cliente):
-    nova_partida(cliente, seed=7)
-    assert "seed 7 (a da sua partida)" in cliente.get("/resolver").text
-    assert "Partida automática · seed 7" in cliente.post("/resolver").text
+def test_resolver_nao_altera_a_partida_da_pessoa(cliente):
+    nova_partida(cliente)
+    assert "Conquistei os cinco selos" in cliente.post("/resolver").text
     jogo = jogo_recente()
     assert jogo.codinome == "Corvo" and jogo.numero_fase_atual == 1 and not jogo.selos
 
@@ -272,16 +269,6 @@ def test_fase2_mostra_a_custodia_esperada_com_progresso(cliente):
     assert re.search(r'class="meta proxima"[^>]*>E4 · ', html)
 
 
-def test_nova_partida_explica_a_seed(cliente):
+def test_nova_partida_nao_pede_seed(cliente):
     html = cliente.get("/novo").text
-    assert "Seed (0 a 99999)" in html
-    assert 'min="0"' in html and 'max="99999"' in html
-    assert "A mesma seed gera sempre os mesmos" in html
-
-
-@pytest.mark.parametrize("seed", ["-1", "100000", "abc", ""])
-def test_nova_partida_recusa_seed_fora_do_intervalo(cliente, seed):
-    resposta = cliente.post("/novo", data={"codinome": "Corvo", "seed": seed})
-    assert "A seed deve ser um número inteiro de 0 a 99999." in resposta.text
-    assert 'value="Corvo"' in resposta.text  # o que foi digitado é preservado
-    assert "Fase 1 de 5" not in resposta.text
+    assert 'name="codinome"' in html and 'name="seed"' not in html and "seed" not in html.lower()

@@ -30,7 +30,7 @@ Cada fase é um enigma que só se resolve com uma estrutura de dados ou um algor
 | 5 — A Auditoria Final | Integrar tudo: lote → conferência → triagem → rota → solver → relatório | Todas as anteriores; BFS × DFS | Verificação |
 
 Além da campanha, o menu **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com
-a seed da partida, resolvendo cada uma por busca, e mostra as jogadas, as métricas, as árvores de
+os mesmos dados da partida, resolvendo cada uma por busca, e mostra as jogadas, as métricas, as árvores de
 busca e a comparação BFS × DFS nos mapas das Fases 3 e 5.
 
 ## 2. História, fases, regras e condições de vitória
@@ -48,7 +48,7 @@ dados, não o resultado.
 - **Campanha sequencial, sem volta**: só se avança com o selo da fase atual.
 - **Reiniciar fase** recomeça apenas a fase atual e remove o selo dela; **nova partida** volta à
   Fase 1 sem selos.
-- **Seed** exibida e editável: a mesma seed reproduz lotes, embaralhamentos e divergências.
+- **Seed** fixa (42) e interna: a mesma seed reproduz lotes, embaralhamentos e divergências nos testes e no relatório; o jogador não a vê.
 - **Desfazer** nas Fases 2 e 3 (e no mapa da Fase 5), sempre por uma pilha de histórico.
 - **Créditos de acesso** (a "energia"): cada travessia de canal custa 1 crédito.
 - Toda ação inválida é **recusada com mensagem** e não altera nenhuma estrutura.

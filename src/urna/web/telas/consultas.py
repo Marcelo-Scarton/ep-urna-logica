@@ -42,22 +42,14 @@ rotas = APIRouter()
 # --- Resolver (modo automático) --------------------------------------------------------------------
 
 
-def seed_do_modo_automatico(jogo: Jogo | None) -> tuple[int, str]:
-    """A seed da partida em andamento, para comparar com o que a pessoa jogou; senão, a padrão."""
-    if jogo is not None:
-        return jogo.seed, "a da sua partida"
-    return Jogo.SEED_PADRAO, "a padrão; comece uma partida para usar outra"
-
-
-def tela_resolver(session, partida: PartidaAutomatica | None = None):
-    seed, origem = seed_do_modo_automatico(jogos.obter(session))
-    zona = JogadorAutomatico.zona_da_seed(seed)
+def tela_resolver(partida: PartidaAutomatica | None = None):
+    zona = JogadorAutomatico.zona_da_seed(Jogo.SEED_PADRAO)
     return pagina(
         "Resolver",
         H1("Resolver — modo automático"),
         iris("No modo automático eu jogo a partida inteira sozinha, com as mesmas regras do modo manual. "
              "Cada fase é resolvida por busca: não existe sequência de jogadas guardada no código.",
-             f"Vou usar a seed {seed} ({origem}) e, na Fase 5, a zona {zona}, que também sai da seed."),
+             f"Os dados são os mesmos da sua partida; na Fase 5, analiso a zona {zona}."),
         formulario("/resolver",
                    Button("Executar o modo automático", cls="principal"),
                    Span("Jogando… (cerca de 1 segundo)", cls="carregando"),
@@ -77,7 +69,7 @@ def resultado_automatico(partida: PartidaAutomatica):
                  f"Parei na Fase {partida.fases[-1].numero}: as regras não concederam o selo.")
     relatorio_final = partida.jogo.fase5.relatorio
     return Div(
-        H2(f"Partida automática · seed {partida.seed} · zona {partida.zona}"),
+        H2(f"Partida automática · zona {partida.zona} na Fase 5"),
         resultado(ResultadoAcao(partida.concluida, conclusao)),
         tabela(("Fase", "Título", "Como resolvi", "Estados explorados", "Tempo (ms)", "Selo"), linhas),
         H2("Jogadas, fase a fase"),
@@ -117,14 +109,13 @@ def comparacao_no_mapa(comparacao):
 
 
 @rotas("/resolver")
-def get(session):
-    return tela_resolver(session)
+def get():
+    return tela_resolver()
 
 
 @rotas("/resolver")
-def post(session):
-    seed, _ = seed_do_modo_automatico(jogos.obter(session))
-    return tela_resolver(session, JogadorAutomatico().jogar(seed))
+def post():
+    return tela_resolver(JogadorAutomatico().jogar(Jogo.SEED_PADRAO))
 
 
 # --- Resultados ------------------------------------------------------------------------------------
@@ -156,7 +147,7 @@ def progresso(jogo: Jogo | None):
     linhas = [(f"Fase {n}", TITULOS_DAS_FASES[n], nome, "✓" if fase.selo else "—")
               for n, (nome, fase) in enumerate(zip(Jogo.SELOS, jogo.fases), start=1)]
     extra = [P(A("Ver o relatório da Fase 5", href="/fase5"))] if jogo.fase5.relatorio else []
-    return Div(P(f"Analista {jogo.codinome} · seed {jogo.seed}", cls="mono"),
+    return Div(P(f"Analista {jogo.codinome}", cls="mono"),
                tabela(("Fase", "Título", "Selo", "Conquistado"), linhas), *extra)
 
 
@@ -203,11 +194,8 @@ def get():
             Li("As fases são liberadas em sequência, sem volta: só se avança com o selo da fase atual."),
             Li("\"Reiniciar fase\" recomeça só a fase atual e remove o selo dela."),
             Li("\"Nova partida\", no menu, volta à Fase 1 sem selos."),
-            Li(f"Seed: número inteiro de {Jogo.SEED_MINIMA} a {Jogo.SEED_MAXIMA} que gera os registros da "
-               "partida (Fase 1 e lotes da Fase 5). A mesma seed reproduz a mesma partida; as Fases 2, 3 e 4 "
-               "têm dados fixos."),
-            Li("\"Resolver\" é o modo automático: a ÍRIS joga as cinco fases sozinha, com a seed da sua "
-               "partida e as mesmas regras, sem alterar a sua partida."),
+            Li("\"Resolver\" é o modo automático: a ÍRIS joga as cinco fases sozinha, com os mesmos "
+               "dados e as mesmas regras, sem alterar a sua partida."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),
         ),
         ativo="instrucoes",

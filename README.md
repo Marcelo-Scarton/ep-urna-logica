@@ -20,9 +20,7 @@ são apenas números de 1 a 5.
 ## Como jogar
 
 1. Inicie o jogo (veja [Como executar](#como-executar)) e abra o endereço no navegador.
-2. Na tela inicial, clique em **Começar partida**, informe um codinome e, se quiser, uma **seed**: um número
-   inteiro de 0 a 99999 que gera os registros da partida (Fase 1 e lotes da Fase 5). A mesma seed gera sempre a mesma
-   partida; a sugestão, 42, é a usada nos testes e no relatório. As Fases 2, 3 e 4 têm dados fixos.
+2. Na tela inicial, clique em **Começar partida**, e informe um codinome (opcional).
 3. Leia a fala da ÍRIS no início de cada fase: ela explica o objetivo e o que será verificado.
 4. Ao conquistar o selo, use **Avançar para a próxima fase**. Se travar, **Reiniciar fase** recomeça só a fase atual.
    Ações inválidas nunca estragam a partida: são recusadas com uma mensagem explicando o motivo.
@@ -35,8 +33,8 @@ são apenas números de 1 a 5.
 | 4 — O Cofre dos Estados | Monte a **chave de estado** (posição, pistas, créditos, portas) e veja a ÍRIS explorar o mapa guardando estados numa árvore AVL, passo a passo ou de uma vez. Depois consulte o cofre. | Rota encontrada sem colisões, e duas consultas: um estado visitado e um nunca visitado. |
 | 5 — A Auditoria Final | Escolha a zona, organize o lote, faça a triagem das divergências e percorra o mapa buscando os laudos exigidos. | Relatório final com veredito "Trilha consistente". |
 
-No menu superior, **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com a seed da sua
-partida (ou a padrão) e as mesmas regras, resolvendo cada fase por busca, e mostra as jogadas, as métricas, a
+No menu superior, **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com os mesmos dados
+e as mesmas regras da sua partida, resolvendo cada fase por busca, e mostra as jogadas, as métricas, a
 comparação BFS × DFS e o relatório final, sem alterar a sua partida; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
 regras dentro do próprio jogo.
 

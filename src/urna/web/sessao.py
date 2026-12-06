@@ -21,11 +21,11 @@ class RepositorioDeJogos:
     def obter(self, session: dict) -> Jogo | None:
         return self._jogos.get(session.get(self.CHAVE_SESSAO))
 
-    def criar(self, session: dict, seed: int, codinome: str) -> Jogo:
+    def criar(self, session: dict, codinome: str) -> Jogo:
         self.encerrar(session)
         id_jogo = uuid.uuid4().hex
         session[self.CHAVE_SESSAO] = id_jogo
-        self._jogos[id_jogo] = Jogo(seed, codinome)
+        self._jogos[id_jogo] = Jogo(codinome=codinome)
         return self._jogos[id_jogo]
 
     def encerrar(self, session: dict) -> None:

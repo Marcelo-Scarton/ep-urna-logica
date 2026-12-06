@@ -17,7 +17,7 @@ from urna.game.organizacao import OrganizadorDeLote
 from urna.game.triagem import RegrasDeCustodia, Triagem
 
 
-@pytest.mark.parametrize("seed", [Jogo.SEED_MINIMA, 7, Jogo.SEED_PADRAO, 1234, Jogo.SEED_MAXIMA])
+@pytest.mark.parametrize("seed", [0, 7, Jogo.SEED_PADRAO, 1234, 99_999])
 def test_conquista_os_cinco_selos(seed):
     partida = JogadorAutomatico().jogar(seed)
     assert partida.concluida

@@ -497,7 +497,7 @@ O **modo automático** (seção 1.1 do enunciado) é o sistema buscando sozinho 
 DFS. Aparece em dois lugares, com o mesmo código:
 
 - **Menu "Resolver"** (RF01): a ÍRIS **joga a partida inteira** sozinha, sem nenhuma escolha
-  humana: a seed é a da partida em andamento (ou a padrão, 42) e a zona da Fase 5 é derivada dela
+  humana: usa a mesma seed fixa das partidas (42) e deriva dela a zona da Fase 5
   (`seed mod 3 + 1`). Cada fase é resolvida por busca (`game/jogador_automatico.py`), e a solução é
   jogada em uma partida separada pelos mesmos métodos do modo manual; a partida da pessoa não muda.
   - Fases 1 e 5 (ordenação): BFS sobre as ordenações possíveis (critério de 1 a 3 campos × algoritmo);
@@ -566,7 +566,7 @@ seed) e mostra a comparação BFS × DFS em cada um. As variações 2a, 2b e 2c 
 
 | Seção | Conteúdo |
 |---|---|
-| 1. Lote | Zona, seed, total de registros, conferidos e divergentes (por tipo) |
+| 1. Lote | Zona, total de registros, conferidos e divergentes (por tipo) |
 | 2. Totais por opção | Contagem dos registros **conferidos** por opção, na ordem do código (1 a 5), **sem ranking** e sem destacar opção alguma (neutralidade — seção 1 do enunciado) |
 | 3. Evidências | Lista de custódia (ordem de horário) e quarentena |
 | 4. Rota | Caminho do jogador, créditos gastos, laudos coletados, resultado da validação |
