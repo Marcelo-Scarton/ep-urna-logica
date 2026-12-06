@@ -359,3 +359,13 @@ tr.destaque td { background: var(--alerta-fundo) !important; color: #5c3c00; fon
 /* Seletores de critério (Fases 1 e 5): mesmos espaçamentos da linha do formulário */
 .criterios { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-end; }
 select:disabled { background: var(--superficie-2); color: var(--apagado); cursor: not-allowed; }
+
+/* Custódia esperada (Fases 2 e 5): objetivo calculado pelas regras R1 e R2 */
+.objetivo { border-left: 4px solid var(--primaria); }
+.objetivo .dica { font-size: .88rem; margin-top: -.2rem; }
+.meta {
+  font-family: var(--mono); font-size: .82rem; padding: .3rem .6rem; border-radius: var(--raio);
+  border: 1px dashed var(--borda-forte); color: var(--apagado); background: var(--superficie);
+}
+.meta.feita { border-style: solid; border-color: #a9d8bf; background: var(--sucesso-fundo); color: var(--sucesso); }
+.meta.proxima { border-style: solid; border-color: var(--primaria); background: var(--primaria-clara); color: var(--primaria); font-weight: 700; }

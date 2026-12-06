@@ -248,3 +248,15 @@ def test_sem_escolha_o_primeiro_campo_ja_conta_como_escolhido(cliente):
     html = cliente.get("/ordenacao/criterios").text
     assert opcoes_do_seletor(html, "criterio2") == ["", "secao", "timestamp", "opcao", "id_registro"]
     assert re.search(r'<select name="criterio2"(?![^>]*disabled)', html)
+
+
+def test_fase2_mostra_a_custodia_esperada_com_progresso(cliente):
+    nova_partida(cliente)
+    jogo_recente().numero_fase_atual = 2
+    html = cliente.get("/fase2").text
+    assert "Custódia esperada" in html
+    assert re.search(r'class="meta proxima"[^>]*>E2 · ', html)
+    cliente.post("/fase2/acao", data={"acao": "guardar_na_pilha"})
+    html = cliente.post("/fase2/acao", data={"acao": "aceitar_da_fila"}).text  # E2 entra na custódia
+    assert re.search(r'class="meta feita"[^>]*>✓ E2 · ', html)
+    assert re.search(r'class="meta proxima"[^>]*>E4 · ', html)

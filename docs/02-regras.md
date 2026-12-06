@@ -144,6 +144,11 @@ Aplicando R1 e R2: válidas = {E1, E2, E4, E6}; em ordem de horário → **E2 �
 a sequência pedida pelo enunciado. As mesmas regras serão reaproveitadas na Fase 5, com
 evidências derivadas dos registros divergentes.
 
+A sequência é **exibida ao jogador** como objetivo ("Custódia esperada"), como o enunciado a
+apresenta (seção 6.3): o desafio é montá-la com a fila e a pilha, não adivinhá-la. Ela é calculada
+pelas regras a partir das evidências (`Triagem.custodia_esperada`), nunca fixada no código; os
+itens já na custódia aparecem marcados e o próximo esperado, em destaque.
+
 ### 2.2. Estruturas e seu papel
 
 | Estrutura | Tipo | Na história | Papel no jogo |

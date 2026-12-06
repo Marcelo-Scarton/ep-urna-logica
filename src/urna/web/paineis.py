@@ -149,11 +149,33 @@ def sequencia(evidencias: list[Evidencia], separador: str = "→", destacar_prim
     return Div(*itens, cls="estrutura")
 
 
+def custodia_esperada(triagem: Triagem):
+    """Objetivo da triagem, calculado pelas regras: itens já na custódia marcados, próximo em destaque."""
+    na_custodia = {e.id_evidencia for e in triagem.custodia}
+    esperada = triagem.custodia_esperada
+    proxima = next((e.id_evidencia for e in esperada if e.id_evidencia not in na_custodia), None)
+    itens = []
+    for i, e in enumerate(esperada):
+        if i:
+            itens.append(Span("→", cls="seta"))
+        situacao = "feita" if e.id_evidencia in na_custodia else "proxima" if e.id_evidencia == proxima else ""
+        rotulo = ("✓ " if situacao == "feita" else "") + f"{e.id_evidencia} · {e.horario}"
+        itens.append(Span(rotulo, cls=f"meta {situacao}".strip(), title="próxima esperada" if situacao == "proxima" else None))
+    return Div(
+        H3("Custódia esperada"),
+        P("Pelas regras: só as evidências com assinatura válida (R1), em ordem crescente de horário (R2).",
+          cls="apagado dica"),
+        Div(*itens, cls="estrutura"),
+        cls="painel objetivo",
+    )
+
+
 def painel_triagem(triagem: Triagem, url: str):
     """Estruturas com as ações de cada uma ao lado. Todas as ações ficam disponíveis: uma ação
     proibida é recusada com a explicação da regra, o que faz parte do aprendizado."""
     pilha = list(triagem.pilha)  # do topo para a base
     return Div(
+        custodia_esperada(triagem),
         Div(
             Div(
                 H3("Fila de entrada (frente → fim)"),

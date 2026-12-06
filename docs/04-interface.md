@@ -40,7 +40,8 @@ e reinício; a narrativa deve ajudar a entender as regras.
   estabilidade. Os seletores de critério são dinâmicos (htmx, rota `/ordenacao/criterios`): um
   campo escolhido some dos outros seletores e cada critério só abre depois do anterior; o
   formulário mantém a última escolha. Sem JavaScript, o servidor recusa campos repetidos.
-- **Fase 2**: fila, pilha, custódia e quarentena como cartões; seis ações (incluindo Desfazer, com
+- **Fase 2**: painel "Custódia esperada" (calculado por R1 e R2, com progresso e próxima
+  evidência em destaque); fila, pilha, custódia e quarentena como cartões; seis ações (incluindo Desfazer, com
   o tamanho do histórico); mensagens de recusa e de impasse.
 - **Fase 3**: mapa, painel com os quatro componentes do estado (seção 7.3), caminho, Desfazer;
   avisos de trecho repetido e de impasse. As pistas ficam ocultas até serem coletadas.

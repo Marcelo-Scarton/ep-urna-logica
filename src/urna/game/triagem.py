@@ -44,7 +44,8 @@ class RegrasDeCustodia:
     @staticmethod
     def sequencia_esperada(evidencias: Iterable[Evidencia]) -> list[Evidencia]:
         """Custódia correta deduzida das regras: válidas (R1) em ordem de horário (R2), pelo
-        Merge Sort próprio. Usada na verificação, nunca para guiar o jogador."""
+        Merge Sort próprio. Usada na verificação e exibida ao jogador como objetivo da triagem
+        (calculada a partir das evidências, nunca fixada no código)."""
         validas = [e for e in evidencias if e.assinatura_valida]
         return MergeSort().ordenar(validas, lambda e: e.horario_lacre).lista
 
@@ -108,6 +109,11 @@ class Triagem:
         self.evidencias = list(evidencias)  # ordem de chegada
         self.regras = RegrasDeCustodia()
         self.reiniciar()
+
+    @property
+    def custodia_esperada(self) -> list[Evidencia]:
+        """O objetivo da triagem: a sequência que as regras R1 e R2 determinam."""
+        return self.regras.sequencia_esperada(self.evidencias)
 
     def reiniciar(self) -> None:
         self.fila = Fila()

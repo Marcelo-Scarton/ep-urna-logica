@@ -1,5 +1,7 @@
 """Testes da triagem (Fase 2 e passo 3 da Fase 5). Regras em docs/02-regras.md, seções 2.1–2.4."""
 
+from dataclasses import replace
+
 import pytest
 
 from urna.core.evidencia import Evidencia
@@ -169,3 +171,10 @@ def test_desfazer_sai_do_impasse():
     assert fase.executar("aceitar_da_fila").impasse
     fase.executar("desfazer")
     assert fase.triagem.impasse() is None
+
+
+def test_custodia_esperada_e_calculada_pelas_regras_a_partir_das_evidencias():
+    triagem = Fase2().triagem
+    assert [e.id_evidencia for e in triagem.custodia_esperada] == ["E2", "E4", "E1", "E6"]
+    invertidas = [replace(e, assinatura_valida=not e.assinatura_valida) for e in evidencias_da_fase2()]
+    assert [e.id_evidencia for e in Triagem(invertidas).custodia_esperada] == ["E3", "E5"]
