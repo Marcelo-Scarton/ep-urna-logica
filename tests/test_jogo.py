@@ -50,3 +50,8 @@ def test_reiniciar_jogo_mantem_a_seed_se_nao_informada():
     jogo = Jogo(seed=7)
     jogo.reiniciar_jogo()
     assert jogo.seed == 7
+
+
+def test_codinome():
+    assert Jogo(codinome="  Corvo ").codinome == "Corvo"
+    assert Jogo(codinome="   ").codinome == "Analista"

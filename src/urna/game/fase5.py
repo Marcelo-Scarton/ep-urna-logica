@@ -88,6 +88,12 @@ class Fase5:
         self.etapa = Etapa.ORGANIZACAO
         return ResultadoAcao.aceito(f"Lote da zona {zona}: {self.TAMANHO_LOTE} registros recuperados.")
 
+    @classmethod
+    def secoes_da_seed(cls, seed: int, zona: int) -> list[int]:
+        """Seções que a partida desta seed e zona exigirá no mapa (menu "Resolver")."""
+        evidencias = cls._evidencias_de(cls(seed)._gerar_lote_jogavel(zona))
+        return sorted({e.secao for e in evidencias if e.assinatura_valida})
+
     def _gerar_lote_jogavel(self, zona: int) -> list[Registro]:
         """Primeiro lote da seed cuja triagem tem solução com uma pilha (seção 5.1)."""
         gerador = GeradorDeLotes(self.seed)
@@ -137,7 +143,7 @@ class Fase5:
         if self.etapa is not Etapa.TRIAGEM:
             return JogadaTriagem(ResultadoAcao.recusado("A triagem não está em andamento."))
         if acao not in Triagem.ACOES:
-            raise ValueError(f"Ação desconhecida: {acao!r}.")
+            return JogadaTriagem(ResultadoAcao.recusado(f"Ação desconhecida: {acao!r}."))
         jogada = getattr(self.triagem, acao)()
         if jogada.concluida_agora:
             self.cenario = Cenario.mapa_da_fase5(self.secoes_exigidas)

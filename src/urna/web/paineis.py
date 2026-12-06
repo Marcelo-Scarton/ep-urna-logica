@@ -1,0 +1,266 @@
+"""Painéis de domínio reaproveitados entre as fases: registros e ordenação (Fases 1 e 5),
+triagem (Fases 2 e 5), mapa (Fases 3 e 5) e solver (Fase 5 e menu "Resolver")."""
+
+from __future__ import annotations
+
+from fasthtml.common import (
+    H2,
+    H3,
+    Button,
+    Details,
+    Div,
+    Label,
+    Li,
+    Option,
+    P,
+    Pre,
+    Select,
+    Span,
+    Summary,
+    Table,
+    Tbody,
+    Td,
+    Th,
+    Thead,
+    Tr,
+    Ul,
+)
+
+from urna.core.busca import NoDeBusca, ResultadoExploracao
+from urna.core.evidencia import Evidencia
+from urna.core.ordenacao import ORDENADORES
+from urna.core.registro import Registro, Status
+from urna.game.navegacao import JogadaMapa, NavegacaoNoMapa
+from urna.game.organizacao import JogadaOrdenacao, OrganizadorDeLote
+from urna.game.solver import ComparacaoSolver
+from urna.game.triagem import JogadaTriagem, Triagem
+from urna.web.componentes import acao, formatar_estado, formatar_pistas, formulario, mensagem, resultado
+from urna.web.mapa_svg import desenhar_mapa
+
+
+def tabela(cabecalho, linhas, classes_linha=None):
+    classes_linha = classes_linha or [""] * len(linhas)
+    return Div(
+        Table(
+            Thead(Tr(*[Th(c) for c in cabecalho])),
+            Tbody(*[Tr(*[Td(v) for v in linha], cls=c) for linha, c in zip(linhas, classes_linha)]),
+        ),
+        cls="tabela-rolavel",
+    )
+
+
+# --- Registros e ordenação ----------------------------------------------------------------------
+
+
+def tabela_registros(registros: list[Registro]):
+    linhas, classes = [], []
+    for i, r in enumerate(registros, start=1):
+        situacao = r.status.value + (f" · {r.motivo.value}" if r.motivo else "")
+        linhas.append((i, r.id_registro, r.zona, r.secao, r.opcao, r.horario, situacao))
+        classes.append("destaque" if r.status is Status.DIVERGENTE else "")
+    return tabela(("#", "Identificador", "Zona", "Seção", "Opção", "Horário", "Situação"), linhas, classes)
+
+
+def formulario_ordenacao(url: str):
+    def seletor(nome: str, obrigatorio: bool):
+        vazio = [] if obrigatorio else [Option("(nenhum)", value="")]
+        campos = [Option(rotulo, value=campo) for campo, rotulo in OrganizadorDeLote.CAMPOS_ORDENAVEIS.items()]
+        return Select(*vazio, *campos, name=nome)
+
+    algoritmos = [Option(f"{nome.capitalize()} Sort", value=nome) for nome in ORDENADORES]
+    return formulario(
+        url,
+        Div(
+            Label("1º critério", seletor("criterio1", True)),
+            Label("2º critério", seletor("criterio2", False)),
+            Label("3º critério", seletor("criterio3", False)),
+            Label("Algoritmo", Select(*algoritmos, name="algoritmo")),
+            Button("Ordenar", cls="principal"),
+            cls="linha-form",
+        ),
+    )
+
+
+def resultado_ordenacao(jogada: JogadaOrdenacao | None):
+    if jogada is None:
+        return ""
+    if not jogada.acao:
+        return resultado(jogada.acao)
+    o = jogada.ordenacao
+    return Div(
+        mensagem(
+            f"{o.algoritmo.capitalize()} Sort · {o.comparacoes} comparações · "
+            f"{o.movimentacoes} movimentações · {o.tempo_ms:.3f} ms"
+        ),
+        resultado(jogada.integridade),
+        resultado(jogada.ordem),
+        Div(P(jogada.dica), cls="iris") if jogada.dica else "",
+    )
+
+
+# --- Triagem -----------------------------------------------------------------------------------
+
+
+def cartao(evidencia: Evidencia, frente: bool = False):
+    assinatura = "✓ válida" if evidencia.assinatura_valida else "✗ inválida"
+    detalhes = f" · seção {evidencia.secao} · {evidencia.id_registro}" if evidencia.id_registro else ""
+    classes = "cartao " + ("valida" if evidencia.assinatura_valida else "invalida") + (" frente" if frente else "")
+    return Span(f"{evidencia.id_evidencia} · {evidencia.horario} · {assinatura}{detalhes}", cls=classes)
+
+
+def sequencia(evidencias: list[Evidencia], separador: str = "→", destacar_primeira: bool = False):
+    if not evidencias:
+        return Span("vazia", cls="vazio")
+    itens = []
+    for i, e in enumerate(evidencias):
+        if i:
+            itens.append(Span(separador, cls="seta"))
+        itens.append(cartao(e, frente=destacar_primeira and i == 0))
+    return Div(*itens, cls="estrutura")
+
+
+def painel_triagem(triagem: Triagem, url: str):
+    """Estruturas e ações. Todas as ações ficam disponíveis: uma ação proibida é recusada com
+    a explicação da regra, o que faz parte do aprendizado."""
+    pilha = list(triagem.pilha)  # do topo para a base
+    return Div(
+        Div(
+            Div(H3("Fila de entrada (frente → fim)"), sequencia(list(triagem.fila), destacar_primeira=True), cls="painel"),
+            Div(
+                H3("Pilha temporária (topo ↓)"),
+                Div(*[cartao(e, frente=i == 0) for i, e in enumerate(pilha)], cls="estrutura vertical")
+                if pilha else Span("vazia", cls="vazio"),
+                cls="painel",
+            ),
+            cls="colunas",
+        ),
+        Div(
+            Div(H3("Lista de custódia"), sequencia(list(triagem.custodia)), cls="painel"),
+            Div(H3("Quarentena"), sequencia(list(triagem.quarentena), separador="·"), cls="painel"),
+            cls="colunas",
+        ),
+        H2("Ações"),
+        Div(
+            acao("Aceitar da fila → custódia", url, acao="aceitar_da_fila"),
+            acao("Guardar na pilha", url, acao="guardar_na_pilha"),
+            acao("Aceitar do topo da pilha → custódia", url, acao="aceitar_da_pilha"),
+            acao("Fila → quarentena", url, acao="quarentena_da_fila"),
+            acao("Topo da pilha → quarentena", url, acao="quarentena_da_pilha"),
+            acao(f"Desfazer ({len(triagem.historico)})", url, classe="discreto", acao="desfazer"),
+        ),
+    )
+
+
+def resultado_triagem(jogada: JogadaTriagem | None):
+    if jogada is None:
+        return ""
+    return Div(resultado(jogada.acao), mensagem(jogada.impasse, "alerta") if jogada.impasse else "")
+
+
+# --- Mapa --------------------------------------------------------------------------------------
+
+
+def painel_mapa(navegacao: NavegacaoNoMapa, url_mover: str, url_desfazer: str, mostrar_pistas: bool):
+    estado = navegacao.estado
+    grafo = navegacao.grafo
+    vizinhos = [] if navegacao.chegou else grafo.vizinhos(estado.posicao)
+    portas = ", ".join(sorted(navegacao.portas_liberadas)) or "nenhuma"
+    return Div(
+        desenhar_mapa(navegacao, url_mover, mostrar_pistas),
+        Div(
+            Div(
+                H3("Estado atual"),
+                tabela(
+                    ("Componente", "Valor"),
+                    [
+                        ("Posição", f"{estado.posicao} — {grafo.vertice(estado.posicao).nome}"),
+                        ("Pistas coletadas", formatar_pistas(estado.pistas)),
+                        ("Portas liberadas", portas),
+                        ("Créditos restantes", f"{estado.creditos} (gastos: {navegacao.creditos_gastos})"),
+                    ],
+                ),
+                cls="painel",
+            ),
+            Div(
+                H3("Mover para"),
+                Div(*[acao(f"{v} · {grafo.vertice(v).nome}", url_mover, destino=v) for v in vizinhos])
+                if vizinhos else Span("—", cls="vazio"),
+                H3("Caminho"),
+                P(" → ".join(navegacao.caminho), cls="mono"),
+                acao("Desfazer movimento", url_desfazer, classe="discreto"),
+                cls="painel",
+            ),
+            cls="colunas",
+        ),
+    )
+
+
+def resultado_mapa(jogada: JogadaMapa | None):
+    if jogada is None:
+        return ""
+    return Div(
+        resultado(jogada.acao),
+        mensagem(jogada.aviso, "alerta") if jogada.aviso else "",
+        mensagem(jogada.impasse, "alerta") if jogada.impasse else "",
+    )
+
+
+# --- Solver ------------------------------------------------------------------------------------
+
+
+def tabela_solver(comparacao: ComparacaoSolver):
+    """Métricas de BFS e DFS (RF10), em ordem de estados explorados (Merge Sort)."""
+    linhas = []
+    for r in comparacao.por_estados_explorados():
+        linhas.append((
+            r.algoritmo.upper(),
+            "sim" if r.encontrou else "não",
+            " → ".join([comparacao.cenario.inicial.posicao, *r.acoes]) if r.encontrou else "—",
+            r.custo if r.encontrou else "—",
+            r.estados_explorados,
+            f"{r.max_fronteira} ({'fila' if r.algoritmo == 'bfs' else 'profundidade'})",
+            f"{r.tempo_ms:.2f} ms",
+            r.altura_avl,
+            r.rotacoes,
+            r.repetidos,
+        ))
+    cabecalho = ("Busca", "Achou", "Caminho", "Custo", "Estados explorados", "Máx. fronteira",
+                 "Tempo", "Altura AVL", "Rotações", "Repetidos")
+    return tabela(cabecalho, linhas)
+
+
+def arvore_de_busca(r: ResultadoExploracao):
+    """Árvore de busca (seção 9.2): cada nó é um estado, ligado ao pai pela ação; o caminho da
+    solução fica destacado e aberto."""
+    filhos: dict[int, list[NoDeBusca]] = {}
+    raiz = None
+    for no in r.arvore:
+        if no.pai is None:
+            raiz = no
+        else:
+            filhos.setdefault(id(no.pai), []).append(no)
+
+    na_solucao: set[int] = set()
+    if r.encontrou:
+        final = next(no for no in r.arvore if no.estado == r.caminho[-1][1])
+        while final is not None:
+            na_solucao.add(id(final))
+            final = final.pai
+
+    def item(no: NoDeBusca):
+        rotulo = (f"{no.acao} → " if no.acao else "") + formatar_estado(no.estado)
+        rotulo_ft = Span(rotulo, cls="solucao" if id(no) in na_solucao else "")
+        descendentes = filhos.get(id(no), [])
+        if not descendentes:
+            return Li(rotulo_ft)
+        return Li(Details(Summary(rotulo_ft), Ul(*[item(f) for f in descendentes]), open=id(no) in na_solucao))
+
+    return Div(
+        P(f"{len(r.arvore)} nós descobertos; nós expansíveis. Caminho da solução em destaque.", cls="apagado"),
+        Ul(item(raiz)),
+        cls="arvore",
+    )
+
+
+def desenho_avl(instantaneo):
+    return Pre(instantaneo.desenhar() if instantaneo else "(vazia)")

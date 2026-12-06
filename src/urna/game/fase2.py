@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from urna.core.evidencia import Evidencia
 from urna.core.registro import horario_em_segundos
+from urna.core.resultado import ResultadoAcao
 from urna.game.triagem import JogadaTriagem, Triagem
 
 
@@ -32,7 +33,7 @@ class Fase2:
     def executar(self, acao: str) -> JogadaTriagem:
         """Executa uma ação pelo nome (ex.: ``aceitar_da_fila``, ``desfazer``)."""
         if acao not in Triagem.ACOES:
-            raise ValueError(f"Ação desconhecida: {acao!r}.")
+            return JogadaTriagem(ResultadoAcao.recusado(f"Ação desconhecida: {acao!r}."))
         jogada = getattr(self.triagem, acao)()
         if jogada.concluida_agora:
             self.selo = True

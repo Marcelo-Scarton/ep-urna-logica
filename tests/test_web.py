@@ -1,0 +1,175 @@
+"""Testes da interface web: rotas, acesso às fases e uma campanha completa pelo navegador
+(sem servidor real, com o cliente de testes do Starlette)."""
+
+import pytest
+from starlette.testclient import TestClient
+
+from urna.game.solver import Solver
+from urna.game.triagem import RegrasDeCustodia
+from urna.web.app import app
+from urna.web.sessao import jogos
+
+AUDITORIA = {"criterio1": "zona", "criterio2": "secao", "criterio3": "timestamp", "algoritmo": "merge"}
+SOLUCAO_FASE2 = ["guardar_na_pilha", "aceitar_da_fila", "quarentena_da_fila", "aceitar_da_fila",
+                 "aceitar_da_pilha", "quarentena_da_fila", "aceitar_da_fila"]  # fmt: skip
+
+
+@pytest.fixture
+def cliente():
+    return TestClient(app)
+
+
+def nova_partida(cliente, seed=42):
+    resposta = cliente.post("/novo", data={"codinome": "Corvo", "seed": str(seed)})
+    assert resposta.url.path == "/fase1"
+    return resposta
+
+
+def jogo_recente():
+    """A partida criada por último (o repositório guarda as partidas em memória, em ordem)."""
+    return list(jogos._jogos.values())[-1]  # noqa: SLF001 — inspeção em teste
+
+
+# --- Páginas e recursos estáticos ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("url", ["/", "/novo", "/instrucoes", "/resolver", "/resultados", "/sair"])
+def test_paginas_publicas(cliente, url):
+    resposta = cliente.get(url)
+    assert resposta.status_code == 200
+    assert "Urna Lógica" in resposta.text
+
+
+def test_menu_tem_as_opcoes_do_rf01(cliente):
+    texto = cliente.get("/").text
+    for opcao in ("Jogar", "Resolver", "Instruções", "Resultados", "Sair"):
+        assert opcao in texto
+
+
+def test_htmx_e_estilo_servidos_localmente(cliente):
+    pagina = cliente.get("/").text
+    assert 'src="/htmx.min.js"' in pagina and "cdn" not in pagina.lower()
+    assert cliente.get("/htmx.min.js").status_code == 200
+    assert cliente.get("/estilo.css").status_code == 200
+
+
+def test_requisicao_htmx_recebe_so_o_conteudo(cliente):
+    resposta = cliente.get("/instrucoes", headers={"HX-Request": "true"})
+    assert '<main id="conteudo">' in resposta.text
+    assert "<html" not in resposta.text
+
+
+def test_fase_sem_partida_orienta_a_comecar(cliente):
+    assert "Não há partida em andamento" in cliente.get("/fase1").text
+
+
+# --- Acesso às fases --------------------------------------------------------------------------------
+
+
+def test_fase_bloqueada_e_concluida(cliente):
+    nova_partida(cliente)
+    assert "ainda está bloqueada" in cliente.get("/fase3").text
+    cliente.post("/fase1/ordenar", data=AUDITORIA)
+    cliente.post("/avancar")
+    assert "já foi concluída" in cliente.get("/fase1").text
+    assert "não pode ser reaberta" in cliente.post("/fase1/ordenar", data=AUDITORIA).text
+
+
+def test_nao_avanca_sem_selo(cliente):
+    nova_partida(cliente)
+    assert cliente.post("/avancar").url.path == "/fase1"
+
+
+def test_reiniciar_fase(cliente):
+    nova_partida(cliente)
+    assert "Selo da Ordem conquistado" in cliente.post("/fase1/ordenar", data=AUDITORIA).text
+    texto = cliente.post("/reiniciar-fase").text
+    assert "Selo da Ordem conquistado" not in texto
+
+
+# --- Campanha completa -------------------------------------------------------------------------------
+
+
+def test_campanha_completa_pelo_navegador(cliente):
+    nova_partida(cliente)
+    assert "Analista Corvo" in cliente.get("/fase1").text
+
+    # Fase 1
+    assert "Selo da Ordem conquistado" in cliente.post("/fase1/ordenar", data=AUDITORIA).text
+    assert cliente.post("/avancar").url.path == "/fase2"
+
+    # Fase 2
+    assert "pilha temporária está vazia" in cliente.post("/fase2/acao", data={"acao": "aceitar_da_pilha"}).text
+    for acao in SOLUCAO_FASE2:
+        texto = cliente.post("/fase2/acao", data={"acao": acao}).text
+    assert "Selo da Custódia conquistado" in texto
+    cliente.post("/avancar")
+
+    # Fase 3 (com uma recusa no caminho)
+    cliente.post("/fase3/mover", data={"destino": "B"})
+    cliente.post("/fase3/mover", data={"destino": "H"})
+    assert "Acesso negado" in cliente.post("/fase3/mover", data={"destino": "F"}).text
+    for destino in ("D", "H", "F"):
+        texto = cliente.post("/fase3/mover", data={"destino": destino}).text
+    assert "Selo da Rota conquistado" in texto
+    cliente.post("/avancar")
+
+    # Fase 4
+    texto = cliente.post("/fase4/explorar", data={"componentes": ["posicao"]}).text
+    assert "passo 0 de" in texto
+    assert "Expandindo" in cliente.post("/fase4/passo").text
+    assert "Não encontrei rota" in cliente.post("/fase4/tudo").text
+    cliente.post("/fase4/explorar", data={"componentes": ["posicao", "pistas", "creditos"]})
+    texto = cliente.post("/fase4/tudo").text
+    assert "nenhuma colisão" in texto and "Consulta ao cofre" in texto
+    cliente.post("/fase4/consultar", data={"posicao": "H", "pistas": ["autenticacao"], "creditos": "2"})
+    texto = cliente.post("/fase4/consultar", data={"posicao": "F", "creditos": "6"}).text
+    assert "não encontrado" in texto and "Selo da Memória conquistado" in texto
+    cliente.post("/avancar")
+
+    # Fase 5
+    cliente.post("/fase5/zona", data={"zona": "2"})
+    assert "Organização" in cliente.post("/fase5/ordenar", data=AUDITORIA).text
+    fase5 = jogo_recente().fase5
+    esperada = [e.id_evidencia for e in RegrasDeCustodia.sequencia_esperada(fase5.evidencias)]
+    triagem = fase5.triagem
+    while not triagem.fila.is_empty():
+        frente = triagem.fila.peek()
+        vez = len(triagem.custodia) < len(esperada) and frente.id_evidencia == esperada[len(triagem.custodia)]
+        acao = "quarentena_da_fila" if not frente.assinatura_valida else "aceitar_da_fila" if vez else "guardar_na_pilha"
+        cliente.post("/fase5/triar", data={"acao": acao})
+        while not triagem.pilha.is_empty() and triagem.pilha.peek().id_evidencia == esperada[len(triagem.custodia)]:
+            cliente.post("/fase5/triar", data={"acao": "aceitar_da_pilha"})
+    for destino in Solver().resolver(fase5.cenario).bfs.acoes:
+        texto = cliente.post("/fase5/mover", data={"destino": destino}).text
+    assert "Trilha consistente" in texto
+    assert "Selo da Verificação conquistado" in texto and "Cofre de Verificação está aberto" in texto
+    assert jogo_recente().cofre_aberto
+
+
+# --- Resolver e Resultados ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "dados, trecho",
+    [
+        ({"cenario": "1"}, "Cenário 1"),
+        ({"cenario": "2", "secoes": ["1", "3"]}, "Cenário 2 (seções 1, 3)"),
+        ({"cenario": "seed", "seed": "7", "zona": "2"}, "Cenário 2"),
+        ({"cenario": "2"}, "Marque ao menos uma seção"),
+    ],
+)
+def test_resolver(cliente, dados, trecho):
+    texto = cliente.post("/resolver", data=dados).text
+    assert trecho in texto
+    if "Marque" not in trecho:
+        assert "BFS" in texto and "Árvore de busca" in texto
+
+
+def test_medicao_de_desempenho(cliente, monkeypatch):
+    from urna.core import medicao
+
+    monkeypatch.setattr(medicao.MedidorDeDesempenho, "TAMANHOS", (10, 20))
+    monkeypatch.setattr(medicao.MedidorDeDesempenho.__init__, "__defaults__", ((10, 20), 1))
+    texto = cliente.post("/resultados/medir").text
+    assert "Previsão teórica" in texto and "Ambiente" in texto

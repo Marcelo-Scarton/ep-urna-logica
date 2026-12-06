@@ -15,15 +15,16 @@ uv run urna        # inicia o jogo; abra http://127.0.0.1:5001 no navegador
 uv run pytest      # executa os testes
 ```
 
-O jogo funciona sem acesso à internet.
+O jogo funciona sem acesso à internet: o htmx e o estilo são servidos pelo próprio projeto, e
+todas as ações também funcionam sem JavaScript.
 
 ## Estrutura
 
 ```
 src/urna/
-├── core/   estruturas de dados e algoritmos (registro, gerador, ordenação…)
-├── game/   regras das fases e da auditoria
-└── web/    interface web (FastHTML)
+├── core/   estruturas de dados e algoritmos (pilha, fila, lista, AVL, ordenações, grafo, BFS/DFS…)
+├── game/   regras das fases, da campanha e do solver
+└── web/    interface web (FastHTML): telas, painéis, mapa em SVG, narrativa e arquivos estáticos
 tests/      testes automatizados (pytest)
 docs/       documentação das etapas de desenvolvimento e registro de uso de IAG
 ```

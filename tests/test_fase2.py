@@ -113,9 +113,9 @@ def test_fila_vazia():
     assert "fila de entrada está vazia" in fase.executar("guardar_na_pilha").acao.mensagem
 
 
-def test_acao_desconhecida():
-    with pytest.raises(ValueError):
-        Fase2().executar("pular")
+def test_acao_desconhecida_e_recusada():
+    jogada = Fase2().executar("pular")
+    assert not jogada.acao.ok and "desconhecida" in jogada.acao.mensagem
 
 
 # --- Impasse ----------------------------------------------------------------------------------
