@@ -6,6 +6,9 @@ Jogo de lógica e investigação desenvolvido como Exercício Programa da discip
 > Verídia, seus locais, registros, códigos e opções são inteiramente fictícios. O jogo não
 > representa nenhuma eleição, pessoa, partido ou resultado real.
 
+**Jogar online:** <https://ep-urna-logica.onrender.com> (plano gratuito: o primeiro acesso após um período sem uso pode levar
+cerca de um minuto; veja [Publicação](#publicação-render)).
+
 ## A história
 
 Em Verídia, uma **falha de sincronização** — técnica, não fraude — embaralhou os registros da
@@ -53,7 +56,7 @@ todas as ações também funcionam sem JavaScript.
 
 ## Publicação (Render)
 
-O jogo também pode ser publicado como *Web Service* gratuito no [Render](https://render.com), a
+O jogo está publicado em <https://ep-urna-logica.onrender.com>, como *Web Service* gratuito no [Render](https://render.com), a
 partir do branch `main`. A configuração está em `render.yaml`:
 
 - build: `uv sync --frozen && uv cache prune --ci` (o Render detecta o `uv.lock` e usa o uv);

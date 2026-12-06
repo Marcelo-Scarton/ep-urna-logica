@@ -147,7 +147,10 @@ Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5)
 `NavegacaoNoMapa` (3 e 5) e `Busca` (impasse, ÍRIS e solver). A interface funciona offline: o htmx
 é servido pelo projeto e todo formulário também funciona sem JavaScript.
 
-Execução: `uv run urna` (abre em http://127.0.0.1:5001) e `uv run pytest`.
+Execução: `uv run urna` (abre em http://127.0.0.1:5001) e `uv run pytest`. O jogo também está
+publicado em https://ep-urna-logica.onrender.com (Render, plano gratuito: o serviço dorme após 15 minutos sem acesso, o
+primeiro acesso seguinte leva cerca de um minuto e as partidas em andamento, guardadas em
+memória, se perdem).
 
 ## 5. Implementação das estruturas de dados
 
