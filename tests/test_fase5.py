@@ -216,3 +216,25 @@ def test_mais_condicoes_mais_estados():
 )
 def test_validar_rota_recusa(caminho, trecho):
     assert trecho in Solver.validar_rota(Cenario.mapa_da_fase5({1}), caminho).mensagem
+
+
+# --- Escolha do lote (resumo do desafio) -----------------------------------------------------------
+
+
+def test_lotes_disponiveis_mostram_o_desafio_de_cada_zona():
+    fase = Fase5(42)
+    lotes = fase.lotes_disponiveis()
+    assert sorted(r.zona for r in lotes) == [1, 2, 3]
+    assert [len(r.secoes_com_laudo) for r in lotes] == sorted(len(r.secoes_com_laudo) for r in lotes)
+    assert fase.etapa is Etapa.LOTE  # consultar não escolhe nada
+
+
+def test_resumo_do_lote_corresponde_ao_que_a_partida_exige():
+    """Seções e custo mínimo anunciados no cartão são os que o mapa da fase de fato exige."""
+    for resumo in Fase5(42).lotes_disponiveis():
+        fase = Fase5(42)
+        fase.escolher_zona(resumo.zona)
+        validas = sorted({e.secao for e in fase._evidencias_de(fase.organizador.lista) if e.assinatura_valida})
+        assert validas == resumo.secoes_com_laudo
+        cenario = Cenario.mapa_da_fase5(resumo.secoes_com_laudo)
+        assert cenario.inicial.creditos == resumo.custo_minimo + Solver.FOLGA_DE_CREDITOS

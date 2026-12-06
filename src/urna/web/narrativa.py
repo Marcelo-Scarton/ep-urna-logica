@@ -43,9 +43,11 @@ INSTRUCOES_DAS_FASES = {
        "Só válidas entram na custódia, sempre em ordem de horário. Ações podem ser desfeitas.",
     3: "Clique nos sistemas vizinhos para se mover. Cada canal custa 1 crédito; algumas portas exigem "
        "pistas encontradas pelo caminho. Movimentos podem ser desfeitos.",
-    4: "Escolha os componentes da chave de estado e acompanhe a ÍRIS explorando o mapa. Depois, "
-       "consulte o cofre por um estado visitado e outro nunca visitado.",
-    5: "Escolha uma zona e conduza a auditoria completa: organização, conferência, triagem e rota. "
+    4: "Escolha o que entra na chave de estado (a prévia mostra se situações diferentes ficam com a "
+       "mesma chave) e acompanhe a ÍRIS explorando o mapa, com a árvore AVL do cofre crescendo a "
+       "cada passo. Depois, consulte o cofre por um estado visitado e outro nunca visitado.",
+    5: "Escolha um lote (quanto mais laudos, mais longa a rota) e conduza a auditoria completa: "
+       "organização, conferência, triagem e rota. "
        "No fim, o relatório refaz todas as verificações e o solver compara BFS e DFS.",
 }
 
@@ -80,24 +82,29 @@ ABERTURAS_DAS_FASES = {
         "O sistema está explorando caminhos repetidos. Para não investigar a mesma configuração "
         "indefinidamente, precisamos reconhecer estados já visitados. O cofre só abre quando a "
         "memória do sistema estiver organizada.",
-        "Vou explorar o mapa da Fase 3 em largura (BFS). Cada situação que eu encontrar será "
-        "guardada no cofre — uma árvore AVL — pela chave que você montar. Se a chave já estiver "
-        "no cofre, descarto a situação.",
-        "Escolha o que compõe a chave. Uma chave que esquece algo importante faz duas situações "
-        "diferentes parecerem iguais.",
+        "Agora sou eu quem percorre sozinha o mapa da Fase 3. Para não andar em círculos, anoto cada "
+        "situação em que me encontro no cofre, com um rótulo: a chave. Antes de explorar uma "
+        "situação, procuro a chave dela no cofre; se já estiver lá, eu a pulo.",
+        "Você decide o que entra na chave. Se ela esquecer algo importante, duas situações "
+        "diferentes ficam com a mesma chave e eu pulo uma que deveria explorar: uma colisão.",
     ],
     5: [
         "Todos os selos foram recuperados. Agora é preciso reconstruir a trilha completa, conferir "
         "as evidências e demonstrar que o resultado decorre das regras — e não de uma resposta "
         "pré-programada.",
-        "Escolha uma zona. Organize o lote dela, confira os registros problemáticos, faça a triagem "
+        "Escolha um lote. Organize-o, confira os registros problemáticos, faça a triagem "
         "das evidências e leve os laudos das seções ao Centro de Validação. No fim, eu refaço tudo "
         "do zero e emito o veredito.",
     ],
 }
 
 FASE5_ETAPAS = {
-    "LOTE": "Escolha a zona cujo lote será auditado.",
+    "LOTE": (
+        "O registro de alertas da falha apontou um lote por zona. Cada seção com registro "
+        "autêntico a documentar exige um laudo, que você buscará no mapa antes do Centro de "
+        "Validação: mais laudos, rota mais longa e mais situações para o solver examinar. "
+        "Escolha o lote que vai auditar."
+    ),
     "ORGANIZACAO": (
         "Organize o lote pela ordem da auditoria. Ao aprovar, eu confiro cada registro: "
         "identificadores repetidos e opções fora de 1 a 5 viram divergências — efeitos da falha "

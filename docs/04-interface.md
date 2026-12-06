@@ -46,14 +46,16 @@ e reinício; a narrativa deve ajudar a entender as regras.
   o tamanho do histórico); mensagens de recusa e de impasse.
 - **Fase 3**: mapa, painel com os quatro componentes do estado (seção 7.3), caminho, Desfazer;
   avisos de trecho repetido e de impasse. As pistas ficam ocultas até serem coletadas.
-- **Fase 4**: quadro "Objetivo da fase" com as duas exigências do selo marcadas conforme são
-  cumpridas; chave por caixas de seleção; legenda de novo, repetido, colisão e rotação junto dos
-  contadores; a cada "Próximo passo", a árvore AVL do cofre como estava naquele passo (em SVG:
-  chave curta, altura e FB de cada nó; nós inseridos, repetidos, em colisão e rotacionados em
-  destaque; rotações do passo listadas), o estado expandido, os gerados com chave e
-  classificação e a fila; "Executar tudo"; ao final, fala da ÍRIS, métricas e registro de
-  rotações (subárvore antes/depois); consultas ao cofre com o caminho destacado na árvore.
-- **Fase 5**: trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
+- **Fase 4**: três etapas numeradas. (1) Monte a chave: caixas com a explicação de cada
+  componente, prévia que compara situações parecidas e diz se ficam com a mesma chave (atualizada
+  por htmx a cada marcação) e o mapa da Fase 3 só para consulta. (2) Acompanhe a exploração:
+  "Próximo passo"/"Executar tudo", contadores com a legenda de novo, repetido, colisão e rotação, a
+  árvore AVL do cofre como estava naquele passo (em SVG, com "Como ler um nó"), a situação de onde
+  a ÍRIS sai, as situações novas com chave e resposta do cofre, e a fila; ao final, fala da ÍRIS,
+  métricas e registro de rotações (subárvore antes/depois). (3) Consulte o cofre: o caminho da
+  busca é destacado na árvore. Um quadro "Objetivo da fase" marca as duas exigências do selo.
+- **Fase 5**: escolha do lote por cartões (registros com alerta, laudos a coletar, rota mínima e
+  nível de desafio); trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
   relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
 - **Resolver**: sem campos; informa que usa os mesmos dados da partida e a zona que analisará na
   Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das

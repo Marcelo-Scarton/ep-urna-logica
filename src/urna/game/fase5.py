@@ -12,13 +12,14 @@ from enum import Enum
 
 from urna.core.evidencia import Evidencia
 from urna.core.gerador import GeradorDeLotes
+from urna.core.mapas import mapa_fase5
 from urna.core.ordenacao import MergeSort
 from urna.core.registro import Motivo, Registro, Status
 from urna.core.resultado import ResultadoAcao
 from urna.game.auditoria import ConferenciaDeRegistros
 from urna.game.navegacao import JogadaMapa, NavegacaoNoMapa
 from urna.game.organizacao import JogadaOrdenacao, OrganizadorDeLote
-from urna.game.solver import Cenario, ComparacaoSolver, Solver
+from urna.game.solver import Cenario, ComparacaoSolver, Solver, custo_minimo
 from urna.game.triagem import JogadaTriagem, RegrasDeCustodia, Triagem
 
 
@@ -57,12 +58,29 @@ class Relatorio:
         return "Trilha consistente" if self.consistente else "Trilha inconsistente"
 
 
+@dataclass(frozen=True)
+class ResumoDoLote:
+    """O que o registro de alertas mostra de um lote antes da escolha: o tamanho do desafio."""
+
+    zona: int
+    registros: int
+    alertas: int  # registros divergentes (viram evidências na triagem)
+    secoes_com_laudo: list[int]  # seções com evidência válida: laudos exigidos no mapa
+    custo_minimo: int  # travessias da rota mais curta que coleta esses laudos
+
+    @property
+    def dificuldade(self) -> str:
+        """Pelo número de laudos: cada um é um desvio a planejar no mapa e mais estados na busca."""
+        return {1: "básico", 2: "intermediário"}.get(len(self.secoes_com_laudo), "avançado")
+
+
 class Fase5:
     TAMANHO_LOTE = 10
     TENTATIVAS = 50
 
     def __init__(self, seed: int) -> None:
         self.seed = seed
+        self._lotes: list[ResumoDoLote] | None = None  # calculado na primeira consulta (não muda)
         self.reiniciar()
 
     def reiniciar(self) -> None:
@@ -77,6 +95,18 @@ class Fase5:
         self.selo = False
 
     # --- 1. Seleção do lote ------------------------------------------------------------------
+
+    def lotes_disponiveis(self) -> list[ResumoDoLote]:
+        """Os lotes das zonas, do desafio menor para o maior (laudos a coletar, depois zona)."""
+        if self._lotes is None:
+            resumos = []
+            for zona in range(1, GeradorDeLotes.ZONAS + 1):
+                evidencias = self._evidencias_de(self._gerar_lote_jogavel(zona))
+                secoes = sorted({e.secao for e in evidencias if e.assinatura_valida})
+                resumos.append(ResumoDoLote(zona, self.TAMANHO_LOTE, len(evidencias), secoes,
+                                            custo_minimo(mapa_fase5(secoes))))
+            self._lotes = sorted(resumos, key=lambda r: (len(r.secoes_com_laudo), r.zona))
+        return self._lotes
 
     def escolher_zona(self, zona: int) -> ResultadoAcao:
         if self.etapa is not Etapa.LOTE:

@@ -450,3 +450,47 @@ select:disabled { background: var(--superficie-2); color: var(--apagado); cursor
 
 @keyframes surgir { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .avl .no-avl.novo { animation: none; } }
+
+/* --- Fase 4: montagem da chave com prévia; legenda dos nós ----------------------------------- */
+
+.layout-chave { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin: 1rem 0; }
+.layout-chave .painel h3 { margin-top: 0; }
+.layout-chave .mapa { max-width: 100%; }
+@media (max-width: 900px) { .layout-chave { grid-template-columns: 1fr; } }
+.componentes-chave { display: grid; gap: .4rem; margin-bottom: 1rem; }
+.marcar.componente { justify-content: flex-start; }
+.comparador { display: grid; gap: .7rem; margin-bottom: 1rem; }
+.comparador > p { margin: 0; }
+.par { border: 1px solid var(--borda); border-left-width: 4px; border-radius: var(--raio); padding: .6rem .8rem; background: var(--superficie-2); }
+.par.igual { border-left-color: var(--erro); }
+.par.diferente { border-left-color: var(--sucesso); }
+.par .situacao { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .92rem; padding: .1rem 0; }
+.par .dica { font-size: .85rem; margin: .35rem 0; }
+.par .mensagem { margin: .4rem 0 0; padding: .35rem .6rem; font-size: .88rem; }
+
+.contadores-legenda { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; }
+.contadores-legenda .legenda-avl { flex: 1 1 420px; margin-top: 0; }
+
+.como-ler { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem 1.5rem; align-items: start; background: var(--superficie-2);
+  border: 1px solid var(--borda); border-radius: var(--raio); padding: .7rem .9rem; margin-bottom: .8rem; }
+.como-ler > div:first-child { display: grid; gap: .4rem; justify-items: center; }
+.como-ler .dica { margin: 0 0 .2rem; }
+.no-exemplo { display: grid; justify-items: center; gap: .15rem; }
+.no-exemplo-chave { font-family: var(--mono); font-weight: 600; font-size: 1rem; padding: .2rem .7rem;
+  border: 1.5px solid var(--borda-forte); border-radius: 4px; background: var(--superficie); }
+.no-exemplo-balanco { font-family: var(--mono); font-size: .78rem; color: var(--apagado); }
+.partes-do-no { margin: 0; padding-left: 1.1rem; font-size: .9rem; display: grid; gap: .15rem; }
+.partes-do-no code { font-weight: 700; }
+
+/* --- Fase 5: escolha do lote ---------------------------------------------------------------- */
+
+.lotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.lote { display: flex; flex-direction: column; gap: .6rem; }
+.lote form { margin-top: auto; }
+.lote-topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.lote-topo h3 { margin: 0; }
+.lote-dados { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; font-size: .92rem; }
+.nivel { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 3px; border: 1px solid; }
+.nivel.basico { color: var(--sucesso); border-color: #a9d8bf; background: var(--sucesso-fundo); }
+.nivel.intermediario { color: var(--alerta); border-color: var(--alerta-borda); background: var(--alerta-fundo); }
+.nivel.avancado { color: var(--erro); border-color: #f1b5ae; background: var(--erro-fundo); }

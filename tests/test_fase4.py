@@ -175,3 +175,41 @@ def test_objetivos_marcados_conforme_o_jogador_cumpre():
 
 def _tamanho(no):
     return 0 if no is None else 1 + _tamanho(no.esquerda) + _tamanho(no.direita)
+
+
+# --- Prévia da chave (comparador) -----------------------------------------------------------------
+
+
+def test_situacoes_parecidas_sao_visitadas_de_fato():
+    fase = explorada()
+    for a, b, _ in Fase4.SITUACOES_PARECIDAS:
+        for estado in (a, b):
+            assert estado.chave(COMPLETA) in fase.exploracao.cofre
+
+
+@pytest.mark.parametrize(
+    "componentes, iguais",
+    [
+        (("posicao",), [True, True]),
+        (("posicao", "creditos"), [True, False]),  # sem pistas: o enigma 8.2 se confunde
+        (("posicao", "pistas"), [False, True]),  # sem créditos: colisões "por sorte"
+        (COMPLETA, [False, False]),
+        (("posicao", "portas", "creditos"), [False, False]),  # portas equivalem às pistas aqui
+    ],
+)
+def test_comparador_mostra_quais_situacoes_se_confundem(componentes, iguais):
+    assert [c.mesma_chave for c in Fase4().comparar(componentes)] == iguais
+
+
+def test_comparador_concorda_com_a_exploracao():
+    """Chave sem nenhum par confundido ⇔ exploração sem colisões (para as chaves do jogo)."""
+    for componentes in (("posicao",), ("posicao", "creditos"), ("posicao", "pistas"), COMPLETA):
+        fase = explorada(componentes)
+        sem_confusao = not any(c.mesma_chave for c in fase.comparar(componentes))
+        assert sem_confusao == (fase.exploracao.colisoes == 0)
+
+
+def test_comparador_recusa_chave_invalida_e_nao_altera_a_fase():
+    fase = Fase4()
+    assert not fase.comparar(()).ok
+    assert fase.componentes is None and fase.exploracao is None

@@ -84,10 +84,14 @@ movimento, uma **DFS recursiva** verifica se ainda existe rota; se não, o jogo 
 estiver no cofre com o mesmo estado, é um **repetido**; com estado diferente, uma **colisão**: a
 chave confundiu duas situações e a ÍRIS descarta uma que deveria explorar. Com chave só de
 posição, o estado "H sem autenticação" ocupa a chave de "H com autenticação" e a rota não é
-encontrada — o enigma da seção 8.2. A exploração pode ser vista passo a passo. *Vitória:* rota
+encontrada — o enigma da seção 8.2. Antes de explorar, uma prévia mostra pares de situações reais do mapa
+(mesma posição, com e sem a autenticação; mesma posição e pistas, com 3 e com 1 crédito) e a chave
+que cada uma receberia, avisando quando a chave as confunde. A exploração pode ser vista passo a
+passo, com a árvore AVL redesenhada a cada passo. *Vitória:* rota
 encontrada com zero colisões e duas consultas ao cofre (um estado visitado e um nunca visitado).
 
-**Fase 5.** Pipeline: (1) o jogador escolhe a zona; o lote de 10 registros traz 3 opções
+**Fase 5.** Pipeline: (1) o jogador escolhe o lote de uma zona, vendo antes o tamanho do desafio
+(laudos a coletar e rota mínima de cada lote); o lote de 10 registros traz 3 opções
 inexistentes e 1 identificador duplicado (uma cópia reenviada pela falha); (2) organiza o lote como
 na Fase 1 e o jogo **confere** cada registro; (3) cada divergência vira evidência — a cópia tem
 assinatura inválida, o código corrompido é autêntico — e a triagem segue as regras da Fase 2;

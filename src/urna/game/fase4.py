@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from urna.core.avl import ArvoreAVL, EventoRotacao, Instantaneo
 from urna.core.busca import BuscaEmLargura, PassoDeBusca, ProblemaDoMapa, ResultadoExploracao
 from urna.core.estado import Estado, RegrasDeMovimento
-from urna.core.mapas import CREDITOS_FASE3, DESTINO, ORIGEM, mapa_fase3
+from urna.core.mapas import AUTENTICACAO, CREDITOS_FASE3, DESTINO, ORIGEM, mapa_fase3
 from urna.core.resultado import ResultadoAcao
 
 
@@ -23,6 +23,21 @@ class ConsultaAoCofre:
     estado: Estado
     encontrado: bool
     caminho: list  # chaves percorridas na AVL
+
+
+@dataclass(frozen=True)
+class Comparacao:
+    """Duas situações reais do mapa que permitem ações diferentes, e a chave de cada uma."""
+
+    a: Estado
+    b: Estado
+    chave_a: tuple
+    chave_b: tuple
+    diferenca: str  # por que as duas situações não são a mesma
+
+    @property
+    def mesma_chave(self) -> bool:
+        return self.chave_a == self.chave_b
 
 
 @dataclass(frozen=True)
@@ -44,6 +59,15 @@ class Fase4:
         "portas": "portas liberadas",
     }
 
+    # Pares de situações que a BFS de fato encontra no mapa (enigma da seção 8.2 do enunciado e o
+    # caso dos créditos): cada par só difere em um componente, e esse componente muda as ações.
+    SITUACOES_PARECIDAS = (
+        (Estado("H", frozenset(), 2), Estado("H", frozenset({AUTENTICACAO}), 2),
+         "Com a credencial de autenticação, o Centro de Validação (F) se abre; sem ela, não."),
+        (Estado("D", frozenset({AUTENTICACAO}), 3), Estado("D", frozenset({AUTENTICACAO}), 1),
+         "Com 3 créditos ainda dá para ir de D até F (D → H → F); com 1, não."),
+    )
+
     def __init__(self) -> None:
         self.grafo = mapa_fase3()
         self.regras = RegrasDeMovimento(self.grafo)
@@ -60,8 +84,7 @@ class Fase4:
 
     # --- Exploração --------------------------------------------------------------------------
 
-    def explorar(self, componentes: tuple[str, ...]) -> ResultadoAcao:
-        """Monta a chave e executa a BFS da ÍRIS. Cada exploração recomeça com o cofre vazio."""
+    def _recusar_chave(self, componentes: tuple[str, ...]) -> ResultadoAcao | None:
         if not componentes:
             return ResultadoAcao.recusado("Escolha ao menos um componente para a chave.")
         desconhecidos = [c for c in componentes if c not in self.COMPONENTES]
@@ -69,8 +92,26 @@ class Fase4:
             return ResultadoAcao.recusado(f"Componente desconhecido: {desconhecidos[0]!r}.")
         if len(set(componentes)) != len(componentes):
             return ResultadoAcao.recusado("Um componente não pode aparecer duas vezes na chave.")
+        return None
 
-        self.componentes = tuple(c for c in self.COMPONENTES if c in componentes)  # ordem canônica
+    def _em_ordem_canonica(self, componentes: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(c for c in self.COMPONENTES if c in componentes)
+
+    def comparar(self, componentes: tuple[str, ...]) -> list[Comparacao] | ResultadoAcao:
+        """Prévia da chave antes de explorar: as chaves que as situações parecidas receberiam."""
+        recusa = self._recusar_chave(componentes)
+        if recusa is not None:
+            return recusa
+        ordem = self._em_ordem_canonica(componentes)
+        return [Comparacao(a, b, a.chave(ordem, self.grafo), b.chave(ordem, self.grafo), diferenca)
+                for a, b, diferenca in self.SITUACOES_PARECIDAS]
+
+    def explorar(self, componentes: tuple[str, ...]) -> ResultadoAcao:
+        """Monta a chave e executa a BFS da ÍRIS. Cada exploração recomeça com o cofre vazio."""
+        recusa = self._recusar_chave(componentes)
+        if recusa is not None:
+            return recusa
+        self.componentes = self._em_ordem_canonica(componentes)
         problema = ProblemaDoMapa(self.regras, self.inicial, DESTINO, self.componentes)
         busca = BuscaEmLargura(registrar_eventos=True, registrar_passos=True)
         self.exploracao = busca.executar(problema)
