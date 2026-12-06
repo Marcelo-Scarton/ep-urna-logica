@@ -167,6 +167,12 @@ ex.:    ("H", ("autenticacao",), 2)
 - **Fase 4**: a chave é montada apenas com os componentes escolhidos pelo jogador
   (ex.: `("H",)`), o que permite as colisões aparecerem.
 
+**Cofre de estados** (Etapa 9, `src/urna/core/cofre.py`): a classe `CofreDeEstados` envolve a AVL
+e classifica cada registro como **novo**, **repetido** (chave existente, mesmo estado) ou
+**colisão** (chave existente, estado diferente). BFS e DFS usam o cofre como controle de
+visitados — nenhum `set` do Python —, e o resultado da busca expõe altura da AVL, rotações,
+repetidos e colisões. `ProblemaDoMapa` recebe os componentes da chave (padrão: chave completa).
+
 ## 5. Resultados
 
 ### 5.1. Resultado de ação

@@ -8,8 +8,9 @@ O mesmo código de busca serve a dois tipos de problema:
   implícito cujos vizinhos são gerados por ``RegrasDeMovimento`` — as mesmas regras do modo
   manual.
 
-Controle de visitados: cada estado é marcado ao ser **descoberto** (BFS: ao entrar na fila; DFS:
-ao entrar na recursão), pela sua chave. Assim, nenhum estado é enfileirado ou visitado duas vezes.
+Controle de visitados: o cofre de estados (AVL). Cada estado é registrado ao ser **descoberto**
+(BFS: ao entrar na fila; DFS: ao entrar na recursão), pela sua chave; só estados novos seguem.
+Assim, nenhum estado é enfileirado ou visitado duas vezes.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Hashable
 
+from urna.core.cofre import Classificacao, CofreDeEstados
 from urna.core.estado import Estado, RegrasDeMovimento
 from urna.core.fila import Fila
 from urna.core.grafo import Grafo
@@ -69,12 +71,23 @@ class ProblemaNoGrafo(ProblemaDeBusca):
 
 
 class ProblemaDoMapa(ProblemaDeBusca):
-    """Busca no espaço de estados do jogo, com as regras M1–M3."""
+    """Busca no espaço de estados do jogo, com as regras M1–M3.
 
-    def __init__(self, regras: RegrasDeMovimento, inicial: Estado, destino: str) -> None:
+    ``componentes_chave``: componentes do estado usados na chave do cofre. O padrão é a chave
+    completa; a Fase 4 permite escolher outros, para o jogador ver as colisões.
+    """
+
+    def __init__(
+        self,
+        regras: RegrasDeMovimento,
+        inicial: Estado,
+        destino: str,
+        componentes_chave: tuple[str, ...] = Estado.COMPONENTES_CHAVE,
+    ) -> None:
         self.regras = regras
         self._inicial = inicial
         self.destino = destino
+        self.componentes_chave = componentes_chave
 
     @property
     def inicial(self) -> Estado:
@@ -88,7 +101,7 @@ class ProblemaDoMapa(ProblemaDeBusca):
         return self.regras.sucessores(estado)
 
     def chave(self, estado: Estado) -> tuple:
-        return estado.chave()
+        return estado.chave(self.componentes_chave)
 
 
 # --- Árvore de busca e resultado -----------------------------------------------------------------
@@ -128,6 +141,7 @@ class ResultadoExploracao:
     arvore: list[NoDeBusca] = field(default_factory=list)  # todos os nós descobertos
     max_fronteira: int = 0  # BFS: maior tamanho da fila; DFS: maior profundidade da recursão
     tempo_ms: float = 0.0
+    cofre: CofreDeEstados | None = None  # estados visitados (AVL), para métricas e consultas
 
     @property
     def custo(self) -> int | None:
@@ -142,19 +156,41 @@ class ResultadoExploracao:
     def acoes(self) -> list[str]:
         return [acao for acao, _ in self.caminho[1:]]
 
+    @property
+    def altura_avl(self) -> int:
+        return self.cofre.altura
+
+    @property
+    def rotacoes(self) -> int:
+        return self.cofre.rotacoes
+
+    @property
+    def repetidos(self) -> int:
+        return self.cofre.repetidos
+
+    @property
+    def colisoes(self) -> int:
+        return self.cofre.colisoes
+
 
 # --- Algoritmos ------------------------------------------------------------------------------------
 
 
 class Busca(ABC):
-    """Base das buscas: controle de visitados, árvore de busca e medição de tempo."""
+    """Base das buscas: controle de visitados (cofre AVL), árvore de busca e medição de tempo.
+
+    ``registrar_eventos``: guarda o antes/depois de cada rotação da AVL (visualização).
+    """
 
     nome = ""
 
+    def __init__(self, registrar_eventos: bool = False) -> None:
+        self.registrar_eventos = registrar_eventos
+
     def executar(self, problema: ProblemaDeBusca) -> ResultadoExploracao:
         self._problema = problema
-        self._visitados: set[Hashable] = set()
-        self._resultado = ResultadoExploracao(self.nome, encontrou=False)
+        self._cofre = CofreDeEstados(self.registrar_eventos)
+        self._resultado = ResultadoExploracao(self.nome, encontrou=False, cofre=self._cofre)
 
         inicio = time.perf_counter()
         raiz = NoDeBusca(problema.inicial)
@@ -172,11 +208,11 @@ class Busca(ABC):
         """Explora a partir de ``raiz``; devolve o nó do objetivo ou ``None``."""
 
     def _descobrir(self, no: NoDeBusca) -> bool:
-        """Marca o estado como visitado; ``False`` se ele já havia sido descoberto."""
-        chave = self._problema.chave(no.estado)
-        if chave in self._visitados:
+        """Registra o estado no cofre; ``True`` só se ele for novo (repetidos e colisões são
+        descartados)."""
+        classificacao = self._cofre.registrar(self._problema.chave(no.estado), no.estado)
+        if classificacao is not Classificacao.NOVO:
             return False
-        self._visitados.add(chave)
         self._resultado.arvore.append(no)
         return True
 

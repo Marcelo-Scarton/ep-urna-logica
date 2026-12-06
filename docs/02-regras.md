@@ -372,10 +372,14 @@ O jogador marca os componentes da chave: posição, pistas, créditos, portas li
 | Chave | Resultado esperado |
 |---|---|
 | Só posição | Falha: (H, {}, 4) entra no cofre antes; (H, {aut}, 2) colide e é descartado → "Não encontrei rota." |
-| Posição + créditos | Colisões entre estados com e sem pistas |
+| Posição + créditos | Falha: colisões entre estados com e sem pistas (ex.: H com 2 créditos chegando por D colide com H com 2 créditos sem a autenticação) → "Não encontrei rota." |
 | Posição + pistas | Rota encontrada, mas com colisões entre estados com créditos diferentes ("Tive sorte") |
 | **Posição + pistas + créditos** | Rota encontrada, **0 colisões**, repetidos descartados |
 | Acima + portas | Mesmo resultado; a ÍRIS comenta que portas não acrescentam distinção (são derivadas das pistas) |
+
+Conferido na Etapa 9 com a BFS no mapa da Fase 3: só posição → sem rota, 10 colisões; posição +
+créditos → sem rota, 10 colisões; posição + pistas → rota de custo 5 com 21 colisões; chave
+completa → rota de custo 5, 0 colisões, 67 estados no cofre (altura 7, 29 rotações).
 
 Este é o enigma da seção 8.2: no mesmo vértice H, com e sem a autenticação, os estados permitem
 ações diferentes e não podem compartilhar a chave.
