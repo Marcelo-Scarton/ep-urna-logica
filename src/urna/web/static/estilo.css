@@ -1,17 +1,38 @@
-/* Urna Lógica — estilo "console de auditoria". Um único arquivo, sem framework. */
+/* Urna Lógica — tema claro institucional. Um único arquivo, sem framework.
+ *
+ * Cores: azul-marinho como cor de marca e de ação principal; verde, âmbar e vermelho apenas para
+ * status (aceito, atenção, recusado), sempre acompanhados de texto ou símbolo. Todos os pares de
+ * texto e fundo têm contraste de pelo menos 4,5:1 (WCAG AA).
+ * Tipografia: sem serifa para textos; monoespaçada só para dados (tabelas, evidências, chaves).
+ */
 
 :root {
-  --fundo: #0b1015;
-  --painel: #121a22;
-  --borda: #24313d;
-  --texto: #d5dde5;
-  --apagado: #7d8b98;
-  --ciano: #4fd1e0;
-  --ambar: #f2b84b;
-  --verde: #5fd38d;
-  --vermelho: #ef6b6b;
+  --fundo: #f4f6f9;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borda: #d9dfe7;
+  --borda-forte: #b8c2cf;
+  --texto: #1b2430;
+  --apagado: #5b6675;
+
+  --marca: #0f2744;          /* barra superior */
+  --primaria: #1d4e89;       /* ação principal, links, posição atual */
+  --primaria-escura: #163d6b;
+  --primaria-clara: #e8f0fa;
+  --foco: #2f6fed;
+
+  --sucesso: #1e7b4b;
+  --sucesso-fundo: #e7f5ee;
+  --alerta: #8a5a00;
+  --alerta-borda: #e0a93b;
+  --alerta-fundo: #fff6e0;
+  --erro: #b42318;
+  --erro-fundo: #fdecea;
+
+  --raio: 8px;
+  --sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -21,131 +42,316 @@ body {
   background: var(--fundo);
   color: var(--texto);
   font-family: var(--sans);
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
 }
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
 
 main {
-  max-width: 1100px;
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 1.5rem 1.5rem 3rem;
 }
 
-h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .02em; }
-h1 { font-size: 1.35rem; color: var(--ciano); margin: .2rem 0 1rem; }
-h2 { font-size: 1.05rem; color: var(--ambar); margin: 1.6rem 0 .6rem; }
-h3 { font-size: .95rem; color: var(--texto); margin: 1rem 0 .4rem; }
-a { color: var(--ciano); }
-code, pre, .mono { font-family: var(--mono); }
-pre { background: var(--painel); border: 1px solid var(--borda); padding: .75rem; overflow-x: auto; font-size: .82rem; }
+footer { border-top: 1px solid var(--borda); background: var(--superficie); }
+footer p { max-width: 1120px; margin: 0 auto; padding: .9rem 1.5rem; font-size: .85rem; color: var(--apagado); }
+
+/* --- Tipografia ------------------------------------------------------------------------------- */
+
+h1, h2, h3 { line-height: 1.25; color: var(--texto); }
+h1 { font-size: 1.75rem; font-weight: 700; margin: .25rem 0 1rem; }
+h2 { font-size: 1.25rem; font-weight: 650; margin: 2rem 0 .75rem; }
+h3 { font-size: 1.02rem; font-weight: 650; margin: 1rem 0 .5rem; }
+p { margin: .5rem 0; }
+a { color: var(--primaria); text-underline-offset: 2px; }
+a:hover { color: var(--primaria-escura); }
+code, pre, .mono { font-family: var(--mono); font-size: .9em; }
+pre {
+  background: var(--superficie-2); border: 1px solid var(--borda); border-radius: var(--raio);
+  padding: .75rem; overflow-x: auto; font-size: .82rem;
+}
+.sobretitulo { margin: 0; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--primaria); }
 .apagado { color: var(--apagado); }
-.ok { color: var(--verde); }
-.erro { color: var(--vermelho); }
-.alerta { color: var(--ambar); }
+.forte { font-weight: 650; }
+.ok { color: var(--sucesso); }
+.erro { color: var(--erro); }
+.alerta { color: var(--alerta); }
 
-/* Cabeçalho da partida: analista, seed, fase e selos */
-.cabecalho {
-  display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: space-between;
-  font-family: var(--mono); font-size: .85rem;
-  border-bottom: 1px solid var(--borda); padding-bottom: .6rem; margin-bottom: 1rem;
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* --- Menu superior ---------------------------------------------------------------------------- */
+
+.topo { background: var(--marca); position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+.topo nav {
+  max-width: 1120px; margin: 0 auto; padding: 0 1.5rem;
+  display: flex; align-items: center; gap: 1.5rem; min-height: 56px;
 }
-.selos { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
-.selo { color: var(--apagado); }
-.selo.conquistado { color: var(--verde); }
-.menu-partida { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; }
+.marca { display: inline-flex; align-items: center; gap: .55rem; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.marca:hover { color: #fff; }
+.marca-sigla {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 6px;
+  background: #fff; color: var(--marca); font-size: .8rem; font-weight: 800; letter-spacing: .02em;
+}
+.menu { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; flex: 1; }
+.menu a, .topo .sair {
+  display: block; padding: .45rem .8rem; border-radius: 6px;
+  color: #d6e0ec; text-decoration: none; font-size: .95rem; font-weight: 500;
+}
+.menu a:hover, .topo .sair:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.menu a.ativo { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 -2px 0 #fff; }
 
-/* Caixa de fala da ÍRIS */
+/* --- Barra da partida (identificação, progresso dos selos, reiniciar) ------------------------- */
+
+.barra-partida {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+  box-shadow: var(--sombra); padding: .7rem 1rem; margin-bottom: 1.5rem;
+}
+.identificacao { display: flex; align-items: center; gap: .6rem; }
+.etiqueta {
+  font-family: var(--mono); font-size: .78rem; color: var(--apagado);
+  background: var(--superficie-2); border: 1px solid var(--borda); border-radius: 999px; padding: .05rem .55rem;
+}
+.progresso { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; }
+.progresso li {
+  display: flex; align-items: center; gap: .4rem; padding: .2rem .65rem .2rem .25rem;
+  border-radius: 999px; font-size: .85rem; color: var(--apagado); background: var(--superficie-2);
+  border: 1px solid var(--borda);
+}
+.progresso .marcador {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  font-size: .75rem; font-weight: 700; background: var(--borda); color: var(--apagado);
+}
+.progresso li.atual { color: var(--primaria); border-color: var(--primaria); background: var(--primaria-clara); font-weight: 600; }
+.progresso li.atual .marcador { background: var(--primaria); color: #fff; }
+.progresso li.feita { color: var(--sucesso); border-color: #a9d8bf; background: var(--sucesso-fundo); }
+.progresso li.feita .marcador { background: var(--sucesso); color: #fff; }
+
+.titulo-fase { margin-bottom: 1rem; }
+.titulo-fase h1 { margin-top: .15rem; }
+
+/* --- Fala da ÍRIS ----------------------------------------------------------------------------- */
+
 .iris {
-  border: 1px solid var(--ciano); border-left-width: 4px;
-  background: rgba(79, 209, 224, .06);
-  padding: .7rem 1rem; margin: .8rem 0;
+  display: flex; gap: .9rem; align-items: flex-start;
+  background: var(--primaria-clara); border: 1px solid #c5d7ee; border-radius: var(--raio);
+  padding: .85rem 1rem; margin: 1rem 0;
 }
-.iris::before { content: "ÍRIS ›"; display: block; font-family: var(--mono); font-size: .78rem; color: var(--ciano); margin-bottom: .25rem; }
-.iris p { margin: .3rem 0; }
+.iris-nome {
+  flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--primaria); color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+}
+.iris p { margin: .2rem 0 .45rem; }
+.iris p:last-child { margin-bottom: 0; }
 
-/* Mensagens de resultado das ações */
-.mensagem { font-family: var(--mono); font-size: .9rem; padding: .5rem .8rem; margin: .5rem 0; border: 1px solid var(--borda); background: var(--painel); }
-.mensagem.ok { border-color: var(--verde); }
-.mensagem.erro { border-color: var(--vermelho); }
-.mensagem.alerta { border-color: var(--ambar); }
-.mensagem.selo-novo { border-color: var(--verde); color: var(--verde); font-weight: 600; }
+/* --- Mensagens de resultado ------------------------------------------------------------------- */
 
-/* Formulários e botões */
+.mensagem {
+  padding: .65rem .9rem; margin: .75rem 0; border-radius: var(--raio);
+  border: 1px solid var(--borda); border-left-width: 4px; background: var(--superficie);
+}
+.mensagem.ok { border-color: #a9d8bf; border-left-color: var(--sucesso); background: var(--sucesso-fundo); color: #14532d; }
+.mensagem.ok::before { content: "✓ "; font-weight: 700; color: var(--sucesso); }
+.mensagem.erro { border-color: #f3b8b2; border-left-color: var(--erro); background: var(--erro-fundo); color: #7a1a12; }
+.mensagem.erro::before { content: "✕ "; font-weight: 700; color: var(--erro); }
+.mensagem.alerta { border-color: #f0d39a; border-left-color: var(--alerta-borda); background: var(--alerta-fundo); color: #5c3c00; }
+.mensagem.alerta::before { content: "! "; font-weight: 700; color: var(--alerta); }
+.mensagem.selo-novo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  border-color: #a9d8bf; border-left-color: var(--sucesso); background: var(--sucesso-fundo);
+  padding: .85rem 1rem;
+}
+.selo-texto { font-size: 1.05rem; font-weight: 700; color: #14532d; }
+.selo-texto::before { content: "🏅 "; }
+
+/* --- Botões ----------------------------------------------------------------------------------- *
+ * Hierarquia: .principal (uma por tela, preenchido) > padrão (contorno) > .discreto (texto).
+ * .perigo para ações destrutivas, sempre afastadas da ação principal.                              */
+
 form { margin: 0; }
-form.acao { display: inline-block; margin: .2rem .3rem .2rem 0; }
-.linha-form { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; margin: .6rem 0; }
-label { font-size: .85rem; color: var(--apagado); display: inline-flex; flex-direction: column; gap: .2rem; }
-label.marcar { flex-direction: row; align-items: center; gap: .35rem; color: var(--texto); }
+form.acao { display: inline-block; margin: .2rem .35rem .2rem 0; }
+
+button, .botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 40px; padding: .5rem 1rem; border-radius: 6px;
+  font-family: var(--sans); font-size: .95rem; font-weight: 600; line-height: 1.2; text-decoration: none;
+  background: var(--superficie); color: var(--primaria); border: 1px solid var(--borda-forte);
+  cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+}
+button:hover, .botao:hover { background: var(--primaria-clara); border-color: var(--primaria); color: var(--primaria-escura); }
+button.principal, .botao.principal { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+button.principal:hover, .botao.principal:hover { background: var(--primaria-escura); border-color: var(--primaria-escura); color: #fff; }
+button.discreto { background: transparent; border-color: transparent; color: var(--apagado); }
+button.discreto:hover { background: var(--superficie-2); border-color: var(--borda); color: var(--texto); }
+button.perigo { color: var(--erro); border-color: #e8a29b; background: var(--superficie); }
+button.perigo:hover { background: var(--erro-fundo); border-color: var(--erro); color: var(--erro); }
+button.pequeno { min-height: 32px; padding: .3rem .75rem; font-size: .85rem; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.chamadas { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: 1.25rem 0 .5rem; }
+.chamadas .botao, .chamadas button { min-height: 46px; padding: .65rem 1.4rem; font-size: 1rem; }
+
+/* --- Formulários ------------------------------------------------------------------------------ */
+
+.linha-form { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-end; margin: .75rem 0; }
+label { font-size: .85rem; font-weight: 600; color: var(--apagado); display: inline-flex; flex-direction: column; gap: .3rem; }
+label.marcar {
+  flex-direction: row; align-items: center; gap: .45rem; font-weight: 500; color: var(--texto);
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 6px; padding: .45rem .7rem; cursor: pointer;
+}
+label.marcar:hover { border-color: var(--primaria); }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primaria); }
 select, input[type=number], input[type=text] {
-  background: var(--painel); color: var(--texto); border: 1px solid var(--borda);
-  padding: .35rem .5rem; font-family: var(--mono); font-size: .9rem;
+  min-height: 40px; background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borda-forte); border-radius: 6px;
+  padding: .45rem .65rem; font-family: var(--sans); font-size: .95rem;
 }
-button {
-  background: transparent; color: var(--ciano); border: 1px solid var(--ciano);
-  padding: .4rem .9rem; font-family: var(--mono); font-size: .85rem; cursor: pointer;
-}
-button:hover { background: rgba(79, 209, 224, .12); }
-button.principal { background: var(--ciano); color: var(--fundo); font-weight: 600; }
-button.perigo { color: var(--vermelho); border-color: var(--vermelho); }
-button.discreto { color: var(--apagado); border-color: var(--borda); }
-button:disabled { opacity: .35; cursor: not-allowed; }
+select:focus, input:focus { border-color: var(--primaria); }
 
-/* Tabelas de dados */
-table { border-collapse: collapse; font-family: var(--mono); font-size: .85rem; margin: .5rem 0; }
-th, td { border-bottom: 1px solid var(--borda); padding: .3rem .7rem; text-align: left; white-space: nowrap; }
-th { color: var(--apagado); font-weight: 500; }
-tr.destaque td { color: var(--ambar); }
+/* --- Tabelas ---------------------------------------------------------------------------------- */
+
 .tabela-rolavel { overflow-x: auto; }
+table {
+  border-collapse: separate; border-spacing: 0; margin: .5rem 0 1rem;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+  font-size: .9rem; overflow: hidden;
+}
+th, td { padding: .45rem .8rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--borda); }
+tr:last-child td { border-bottom: none; }
+th { background: var(--superficie-2); color: var(--apagado); font-size: .78rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+td { font-family: var(--mono); font-size: .85rem; }
+tbody tr:nth-child(even) td { background: #fafbfd; }
+tr.destaque td { background: var(--alerta-fundo) !important; color: #5c3c00; font-weight: 600; }
 
-/* Painéis lado a lado */
-.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
-.painel { border: 1px solid var(--borda); background: var(--painel); padding: .7rem .9rem; }
+/* --- Painéis e colunas ------------------------------------------------------------------------ */
+
+.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.painel {
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+  box-shadow: var(--sombra); padding: .9rem 1rem;
+}
 .painel h3 { margin-top: 0; }
+.painel table { border: none; box-shadow: none; margin: 0; }
 
-/* Estruturas de dados (Fase 2): cartões de evidência */
-.estrutura { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-height: 2.4rem; }
+/* --- Estruturas de dados (Fase 2): cartões de evidência --------------------------------------- */
+
+.estrutura { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; min-height: 2.4rem; }
 .estrutura.vertical { flex-direction: column; align-items: stretch; }
 .cartao {
-  font-family: var(--mono); font-size: .8rem; border: 1px solid var(--borda); padding: .25rem .5rem; background: var(--fundo);
+  font-family: var(--mono); font-size: .82rem; padding: .3rem .6rem; border-radius: 6px;
+  background: var(--superficie-2); border: 1px solid var(--borda); border-left-width: 4px;
 }
-.cartao.valida { border-color: var(--verde); }
-.cartao.invalida { border-color: var(--vermelho); }
-.cartao.frente { outline: 2px solid var(--ambar); }
-.seta { color: var(--apagado); font-family: var(--mono); }
-.vazio { color: var(--apagado); font-style: italic; font-size: .85rem; }
+.cartao.valida { border-left-color: var(--sucesso); }
+.cartao.invalida { border-left-color: var(--erro); }
+.cartao.frente { box-shadow: 0 0 0 2px var(--primaria); background: var(--primaria-clara); }
+.seta { color: var(--apagado); }
+.vazio { color: var(--apagado); font-style: italic; font-size: .9rem; }
 
-/* Mapa SVG */
-.mapa { width: 100%; max-width: 720px; height: auto; background: var(--painel); border: 1px solid var(--borda); }
-.mapa .canal { stroke: var(--borda); stroke-width: 3; }
-.mapa .canal.percorrido { stroke: var(--ambar); }
-.mapa .sistema circle { fill: var(--fundo); stroke: var(--apagado); stroke-width: 2; }
-.mapa .sistema.visitado circle { stroke: var(--ambar); }
+/* --- Mapa SVG --------------------------------------------------------------------------------- */
+
+.mapa {
+  width: 100%; max-width: 760px; height: auto; display: block;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.mapa .canal { stroke: #c4ccd7; stroke-width: 3; }
+.mapa .canal.percorrido { stroke: var(--primaria); stroke-width: 4; }
+.mapa .sistema circle { fill: var(--superficie); stroke: var(--borda-forte); stroke-width: 2; }
+.mapa .sistema.visitado circle { fill: var(--primaria-clara); stroke: var(--primaria); }
 .mapa .sistema.vizinho { cursor: pointer; }
-.mapa .sistema.vizinho circle { stroke: var(--ciano); stroke-dasharray: 4 3; }
-.mapa .sistema.vizinho:hover circle { fill: rgba(79, 209, 224, .18); }
-.mapa .sistema.atual circle { fill: var(--ciano); stroke: var(--ciano); }
-.mapa .sistema.atual .sigla { fill: var(--fundo); }
-.mapa .sigla { fill: var(--texto); font-family: var(--mono); font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
-.mapa .nome { fill: var(--apagado); font-family: var(--sans); font-size: 11px; text-anchor: middle; }
-.mapa .porta { fill: var(--ambar); font-family: var(--mono); font-size: 11px; text-anchor: middle; }
-.mapa .porta.liberada { fill: var(--verde); }
+.mapa .sistema.vizinho circle { stroke: var(--primaria); stroke-width: 2.5; stroke-dasharray: 5 3; }
+.mapa .sistema.vizinho:hover circle { fill: var(--primaria-clara); stroke-dasharray: none; }
+.mapa .sistema.atual circle { fill: var(--primaria); stroke: var(--primaria-escura); }
+.mapa .sistema.atual .sigla { fill: #fff; }
+.mapa .sigla { fill: var(--texto); font-family: var(--sans); font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.mapa .nome { fill: var(--apagado); font-family: var(--sans); font-size: 11.5px; text-anchor: middle; }
+.mapa .porta { fill: var(--alerta); font-family: var(--sans); font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+.mapa .porta.liberada { fill: var(--sucesso); }
 
-/* Árvores (AVL e árvore de busca) */
-.arvore ul { list-style: none; margin: 0; padding-left: 1.1rem; border-left: 1px dashed var(--borda); }
+/* --- Árvores (AVL e árvore de busca) ---------------------------------------------------------- */
+
+.arvore ul { list-style: none; margin: 0; padding-left: 1.1rem; border-left: 1px dashed var(--borda-forte); }
 .arvore > ul { border-left: none; padding-left: 0; }
-.arvore li { font-family: var(--mono); font-size: .8rem; margin: .1rem 0; }
+.arvore li { font-family: var(--mono); font-size: .82rem; margin: .12rem 0; }
 .arvore summary { cursor: pointer; }
-.arvore .solucao { color: var(--ambar); font-weight: 600; }
+.arvore .solucao { color: var(--primaria); font-weight: 700; background: var(--primaria-clara); border-radius: 4px; padding: 0 .25rem; }
 
-/* Menu inicial */
-.menu-inicial { display: flex; flex-direction: column; gap: .6rem; max-width: 320px; margin: 1.5rem 0; }
-.menu-inicial a { display: block; border: 1px solid var(--borda); padding: .6rem 1rem; text-decoration: none; font-family: var(--mono); }
-.menu-inicial a:hover { border-color: var(--ciano); }
+/* --- Tela inicial ----------------------------------------------------------------------------- */
 
-/* Indicador de carregamento do htmx */
-.carregando { display: none; color: var(--ambar); font-family: var(--mono); font-size: .85rem; margin-left: .6rem; }
+.abertura {
+  background: linear-gradient(135deg, var(--marca) 0%, var(--primaria) 100%); color: #fff;
+  border-radius: 12px; padding: 2.5rem 2.25rem; margin: .5rem 0 1rem;
+}
+.abertura .sobretitulo { color: #b9cfea; }
+.abertura h1 { color: #fff; font-size: 2.2rem; margin: .35rem 0 .75rem; }
+.abertura .destaque { max-width: 720px; font-size: 1.08rem; color: #e3ecf7; }
+.abertura .botao { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .55); }
+.abertura .botao:hover { background: rgba(255, 255, 255, .12); border-color: #fff; color: #fff; }
+.abertura .botao.principal { background: #fff; color: var(--marca); border-color: #fff; }
+.abertura .botao.principal:hover { background: #e3ecf7; color: var(--marca); }
+
+.secao h2 { margin-top: 2.25rem; }
+.grade-fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.cartao-fase {
+  background: var(--superficie); border: 1px solid var(--borda); border-top: 4px solid var(--primaria);
+  border-radius: var(--raio); box-shadow: var(--sombra); padding: 1rem;
+}
+.cartao-fase h3 { margin: .35rem 0 .4rem; }
+.lista-funciona { padding-left: 1.2rem; }
+.lista-funciona li { margin: .35rem 0; }
+
+/* --- Indicador de carregamento do htmx -------------------------------------------------------- */
+
+.carregando { display: none; color: var(--apagado); font-size: .9rem; margin-left: .6rem; }
 .htmx-request .carregando, .htmx-request.carregando { display: inline; }
 
-.etapas { display: flex; flex-wrap: wrap; gap: .3rem; font-family: var(--mono); font-size: .8rem; margin: .4rem 0 1rem; }
-.etapas span { padding: .15rem .5rem; border: 1px solid var(--borda); color: var(--apagado); }
-.etapas span.feita { color: var(--verde); border-color: var(--verde); }
-.etapas span.atual { color: var(--ciano); border-color: var(--ciano); }
+/* --- Etapas da Fase 5 ------------------------------------------------------------------------- */
+
+.etapas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.etapas span {
+  padding: .3rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 500;
+  border: 1px solid var(--borda); color: var(--apagado); background: var(--superficie);
+}
+.etapas span.feita { color: var(--sucesso); border-color: #a9d8bf; background: var(--sucesso-fundo); }
+.etapas span.feita::before { content: "✓ "; }
+.etapas span.atual { color: #fff; border-color: var(--primaria); background: var(--primaria); font-weight: 600; }
+
+/* --- Telas estreitas -------------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  main { padding: 1rem 1rem 2rem; }
+  .topo nav { flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 1rem; }
+  .menu { order: 3; flex-basis: 100%; }
+  .abertura { padding: 1.75rem 1.25rem; }
+  .abertura h1 { font-size: 1.7rem; }
+  .progresso .rotulo { display: none; }
+  .progresso li { padding-right: .25rem; }
+}
+
+/* --- Ações junto das estruturas (Fase 2) e layout do mapa (Fase 3) ----------------------------- */
+
+.acoes-painel { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
+.acoes-painel form.acao { margin: 0; }
+.barra-desfazer { display: flex; justify-content: flex-end; }
+
+.layout-mapa { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 1rem; align-items: start; margin: 1rem 0; }
+.lateral { display: flex; flex-direction: column; gap: 1rem; }
+.lateral td { white-space: normal; }
+.lateral .dica { font-size: .85rem; margin-top: -.2rem; }
+.lista-movimentos { display: flex; flex-direction: column; gap: .4rem; }
+.lista-movimentos form.acao { display: block; margin: 0; }
+.lista-movimentos button { width: 100%; justify-content: flex-start; }
+
+.cartao-fase { display: flex; flex-direction: column; }
+.cartao-fase p:nth-of-type(2) { flex: 1; font-size: .9rem; color: var(--apagado); }
+.selo-do-cartao { margin: .5rem 0 0; font-size: .82rem; font-weight: 600; color: var(--primaria); }
+.selo-do-cartao::before { content: "🏅 "; }
+
+@media (max-width: 900px) {
+  .layout-mapa { grid-template-columns: 1fr; }
+}
+
+.painel h3:not(:first-child) { margin-top: 1.2rem; }
+.mapa .nome, .mapa .porta { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }

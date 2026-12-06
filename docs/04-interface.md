@@ -7,11 +7,14 @@ e reinício; a narrativa deve ajudar a entender as regras.
 
 | Decisão | Escolha | Motivo |
 |---|---|---|
-| Estilo visual | "Console de auditoria": fundo escuro, dados em fonte monoespaçada, destaques em ciano (ÍRIS, ações), âmbar (alertas, caminho) e verde/vermelho (aceito/recusado) | Combina com a leitura digital do mapa (rede de auditoria) e com a ÍRIS como sistema. Um único CSS local (`web/static/estilo.css`), sem framework. |
-| Interação | htmx 2.0.7 servido localmente (`web/static/htmx.min.js`, idêntico byte a byte nas CDNs jsDelivr e unpkg) | Cada ação atualiza só o `<main>`, sem recarregar a página, e continua funcionando sem internet. |
+| Estilo visual | Tema claro institucional (revisto após a primeira versão, um "console" escuro com destaques neon): fundo cinza-claro, cartões brancos, azul-marinho como cor de marca e de ação; verde, âmbar e vermelho só para status, sempre com texto ou símbolo (✓, !, ✕); fonte sem serifa nos textos e monoespaçada só nos dados | Leitura mais confortável de textos longos e tabelas, contraste mínimo de 4,5:1 (WCAG AA) e aparência de painel oficial de auditoria. Um único CSS local (`web/static/estilo.css`), sem framework. |
+| Interação | htmx 2.0.7 servido localmente (`web/static/htmx.min.js`, idêntico byte a byte nas CDNs jsDelivr e unpkg) | Cada ação atualiza só o conteúdo da página (`#conteudo`), sem recarregar, e continua funcionando sem internet. |
 | Sem JavaScript | Todo formulário também tem `method`/`action` | Se o htmx não carregar, o envio normal leva à mesma página: o servidor devolve o mesmo conteúdo nos dois casos (o FastHTML omite `<html>`/`<head>` nas requisições do htmx). |
 | Mapa | SVG gerado no servidor, com posições fixas iguais aos diagramas de `02-regras.md` | Vizinhos são clicáveis (htmx); os mesmos movimentos aparecem como botões, para funcionar sem JavaScript e com leitores de tela. |
 | Ações proibidas | Botões sempre habilitados | Uma ação inválida é recusada com a explicação da regra (seção 6.3/6.4) — o erro faz parte do aprendizado. |
+| Navegação | Menu superior fixo em todas as telas (Início, Jogar, Resolver, Resultados, Instruções; Sair à direita), com o item atual marcado | Padrão de navegação global: o jogador sempre sabe onde está e alcança qualquer seção em um clique. |
+| Hierarquia de botões | Um botão principal (preenchido) por tela; secundários com contorno; Desfazer discreto; ações destrutivas em vermelho, afastadas da principal e com confirmação ("Reiniciar fase"; "Sair" abre uma tela de confirmação) | Deixa claro qual é o próximo passo e evita perder progresso por engano. |
+| Posição das ações | Controles junto do que controlam: o formulário de ordenação acima do lote; as ações da fila e da pilha dentro de cada painel; no mapa, painel lateral com estado, movimentos e caminho | Reduz a distância entre a ação e o efeito e evita rolar a página para agir. |
 | Separação | `web/` só apresenta; regras em `game/`, estruturas e algoritmos em `core/` | Seção 12 do enunciado. A web não altera estado sem passar pelas classes de jogo. |
 
 ## 2. Organização do código
@@ -20,7 +23,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 |---|---|
 | `web/app.py` | Cria o app (cabeçalhos locais) e registra as rotas de cada tela. |
 | `web/sessao.py` | Uma partida em memória por sessão; acesso às fases (campanha sem volta). |
-| `web/componentes.py` | Página, cabeçalho (analista, seed, fase, selos, reiniciar, menu), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
+| `web/componentes.py` | Página, menu superior, barra da partida (analista, seed, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
 | `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem (2 e 5), mapa (3 e 5), solver e árvore de busca (5 e Resolver). |
 | `web/mapa_svg.py` | Desenho do mapa. |
 | `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
@@ -28,9 +31,10 @@ e reinício; a narrativa deve ajudar a entender as regras.
 
 ## 3. Telas
 
-- **Menu (RF01)**: Jogar (ou Continuar/Nova partida), Resolver, Instruções, Resultados, Sair.
+- **Início (RF01)**: apresentação do jogo (história, missão, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
 - **Nova partida**: abertura da ÍRIS, codinome e seed editável.
-- **Cabeçalho das fases (RF02)**: estado da partida, selos conquistados, "Reiniciar fase" e menu.
+- **Barra da partida (RF02)**: analista, seed, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
+- **Sair**: confirma antes de encerrar a partida.
 - **Fase 1**: tabela do lote, critério (até 3 campos) e algoritmo; métricas, V1, V2 e dica de
   estabilidade.
 - **Fase 2**: fila, pilha, custódia e quarentena como cartões; seis ações (incluindo Desfazer, com

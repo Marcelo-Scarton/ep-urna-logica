@@ -34,12 +34,11 @@ def tela_fase1(jogo: Jogo, jogada=None):
         "Fase 1",
         titulo_da_fase(1),
         iris(*ABERTURAS_DAS_FASES[1]),
-        H2("Lote de registros"),
-        tabela_registros(fase.lista),
-        H2("Ordenar"),
         formulario_ordenacao("/fase1/ordenar"),
         resultado_ordenacao(jogada),
         selo_ou_nada(jogo, 1),
+        H2("Lote de registros"),
+        tabela_registros(fase.lista),
         jogo=jogo,
     )
 

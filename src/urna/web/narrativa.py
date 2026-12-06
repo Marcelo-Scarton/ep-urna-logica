@@ -4,6 +4,13 @@ A narrativa explica as regras: cada abertura de fase diz o que precisa ser feito
 vai verificar, sem entregar a solução.
 """
 
+INTRODUCAO = (
+    "Na noite da apuração simulada de Verídia, uma falha de sincronização embaralhou os registros, "
+    "derrubou conexões da rede de auditoria e fragmentou a trilha de processamento. Como Analista de "
+    "Integridade de Dados, você vai reconstruir essa trilha com estruturas de dados e algoritmos, "
+    "recuperar os cinco selos de auditoria e abrir o Cofre de Verificação."
+)
+
 ABERTURA_DO_JOGO = [
     "Olá, Analista. Eu sou a ÍRIS, sistema de apoio da Comissão Independente de Verificação.",
     "Esta noite, durante a apuração da eleição municipal de Verídia, uma falha de sincronização "
@@ -23,6 +30,20 @@ TITULOS_DAS_FASES = {
     4: "O Cofre dos Estados",
     5: "A Auditoria Final",
 }
+
+INSTRUCOES_DAS_FASES = {
+    1: "Monte a chave de ordenação (até 3 campos) e escolha Bubble, Merge ou Quick Sort. A auditoria "
+       "verifica se nenhum registro foi perdido e se a ordem é zona → seção → horário.",
+    2: "Mova as evidências entre a fila de entrada, a pilha temporária, a custódia e a quarentena. "
+       "Só válidas entram na custódia, sempre em ordem de horário. Ações podem ser desfeitas.",
+    3: "Clique nos sistemas vizinhos para se mover. Cada canal custa 1 crédito; algumas portas exigem "
+       "pistas encontradas pelo caminho. Movimentos podem ser desfeitos.",
+    4: "Escolha os componentes da chave de estado e acompanhe a ÍRIS explorando o mapa. Depois, "
+       "consulte o cofre por um estado visitado e outro nunca visitado.",
+    5: "Escolha uma zona e conduza a auditoria completa: organização, conferência, triagem e rota. "
+       "No fim, o relatório refaz todas as verificações e o solver compara BFS e DFS.",
+}
+
 
 ABERTURAS_DAS_FASES = {
     1: [

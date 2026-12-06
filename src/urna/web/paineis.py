@@ -4,7 +4,6 @@ triagem (Fases 2 e 5), mapa (Fases 3 e 5) e solver (Fase 5 e menu "Resolver").""
 from __future__ import annotations
 
 from fasthtml.common import (
-    H2,
     H3,
     Button,
     Details,
@@ -34,7 +33,14 @@ from urna.game.navegacao import JogadaMapa, NavegacaoNoMapa
 from urna.game.organizacao import JogadaOrdenacao, OrganizadorDeLote
 from urna.game.solver import ComparacaoSolver
 from urna.game.triagem import JogadaTriagem, Triagem
-from urna.web.componentes import acao, formatar_estado, formatar_pistas, formulario, mensagem, resultado
+from urna.web.componentes import (
+    acao,
+    formatar_estado,
+    formatar_pistas,
+    formulario,
+    mensagem,
+    resultado,
+)
 from urna.web.mapa_svg import desenhar_mapa
 
 
@@ -68,7 +74,7 @@ def formulario_ordenacao(url: str):
         return Select(*vazio, *campos, name=nome)
 
     algoritmos = [Option(f"{nome.capitalize()} Sort", value=nome) for nome in ORDENADORES]
-    return formulario(
+    return Div(H3("Ordenar o lote"), formulario(
         url,
         Div(
             Label("1º critério", seletor("criterio1", True)),
@@ -78,7 +84,7 @@ def formulario_ordenacao(url: str):
             Button("Ordenar", cls="principal"),
             cls="linha-form",
         ),
-    )
+    ), cls="painel")
 
 
 def resultado_ordenacao(jogada: JogadaOrdenacao | None):
@@ -120,16 +126,33 @@ def sequencia(evidencias: list[Evidencia], separador: str = "→", destacar_prim
 
 
 def painel_triagem(triagem: Triagem, url: str):
-    """Estruturas e ações. Todas as ações ficam disponíveis: uma ação proibida é recusada com
-    a explicação da regra, o que faz parte do aprendizado."""
+    """Estruturas com as ações de cada uma ao lado. Todas as ações ficam disponíveis: uma ação
+    proibida é recusada com a explicação da regra, o que faz parte do aprendizado."""
     pilha = list(triagem.pilha)  # do topo para a base
     return Div(
         Div(
-            Div(H3("Fila de entrada (frente → fim)"), sequencia(list(triagem.fila), destacar_primeira=True), cls="painel"),
+            Div(
+                H3("Fila de entrada (frente → fim)"),
+                sequencia(list(triagem.fila), destacar_primeira=True),
+                Div(
+                    acao("Aceitar na custódia", url, acao="aceitar_da_fila"),
+                    acao("Guardar na pilha", url, acao="guardar_na_pilha"),
+                    acao("Enviar à quarentena", url, acao="quarentena_da_fila"),
+                    cls="acoes-painel",
+                    aria_label="Ações sobre a frente da fila",
+                ),
+                cls="painel",
+            ),
             Div(
                 H3("Pilha temporária (topo ↓)"),
                 Div(*[cartao(e, frente=i == 0) for i, e in enumerate(pilha)], cls="estrutura vertical")
                 if pilha else Span("vazia", cls="vazio"),
+                Div(
+                    acao("Aceitar topo na custódia", url, acao="aceitar_da_pilha"),
+                    acao("Enviar topo à quarentena", url, acao="quarentena_da_pilha"),
+                    cls="acoes-painel",
+                    aria_label="Ações sobre o topo da pilha",
+                ),
                 cls="painel",
             ),
             cls="colunas",
@@ -139,15 +162,8 @@ def painel_triagem(triagem: Triagem, url: str):
             Div(H3("Quarentena"), sequencia(list(triagem.quarentena), separador="·"), cls="painel"),
             cls="colunas",
         ),
-        H2("Ações"),
-        Div(
-            acao("Aceitar da fila → custódia", url, acao="aceitar_da_fila"),
-            acao("Guardar na pilha", url, acao="guardar_na_pilha"),
-            acao("Aceitar do topo da pilha → custódia", url, acao="aceitar_da_pilha"),
-            acao("Fila → quarentena", url, acao="quarentena_da_fila"),
-            acao("Topo da pilha → quarentena", url, acao="quarentena_da_pilha"),
-            acao(f"Desfazer ({len(triagem.historico)})", url, classe="discreto", acao="desfazer"),
-        ),
+        Div(acao(f"↶ Desfazer última ação ({len(triagem.historico)})", url, classe="discreto", acao="desfazer"),
+            cls="barra-desfazer"),
     )
 
 
@@ -161,6 +177,7 @@ def resultado_triagem(jogada: JogadaTriagem | None):
 
 
 def painel_mapa(navegacao: NavegacaoNoMapa, url_mover: str, url_desfazer: str, mostrar_pistas: bool):
+    """Mapa à esquerda; à direita, o estado atual, os movimentos possíveis e o caminho."""
     estado = navegacao.estado
     grafo = navegacao.grafo
     vizinhos = [] if navegacao.chegou else grafo.vizinhos(estado.posicao)
@@ -174,24 +191,27 @@ def painel_mapa(navegacao: NavegacaoNoMapa, url_mover: str, url_desfazer: str, m
                     ("Componente", "Valor"),
                     [
                         ("Posição", f"{estado.posicao} — {grafo.vertice(estado.posicao).nome}"),
-                        ("Pistas coletadas", formatar_pistas(estado.pistas)),
+                        ("Pistas", formatar_pistas(estado.pistas)),
                         ("Portas liberadas", portas),
-                        ("Créditos restantes", f"{estado.creditos} (gastos: {navegacao.creditos_gastos})"),
+                        ("Créditos", f"{estado.creditos} restantes ({navegacao.creditos_gastos} gastos)"),
                     ],
                 ),
                 cls="painel",
             ),
             Div(
                 H3("Mover para"),
-                Div(*[acao(f"{v} · {grafo.vertice(v).nome}", url_mover, destino=v) for v in vizinhos])
-                if vizinhos else Span("—", cls="vazio"),
+                P("Clique num sistema vizinho no mapa ou use os botões.", cls="apagado dica"),
+                Div(*[acao(f"{v} · {grafo.vertice(v).nome}", url_mover, destino=v) for v in vizinhos],
+                    cls="lista-movimentos")
+                if vizinhos else Span("Nenhum movimento disponível.", cls="vazio"),
                 H3("Caminho"),
                 P(" → ".join(navegacao.caminho), cls="mono"),
-                acao("Desfazer movimento", url_desfazer, classe="discreto"),
+                acao("↶ Desfazer movimento", url_desfazer, classe="discreto"),
                 cls="painel",
             ),
-            cls="colunas",
+            cls="lateral",
         ),
+        cls="layout-mapa",
     )
 
 

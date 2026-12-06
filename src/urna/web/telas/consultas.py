@@ -28,7 +28,11 @@ from urna.game.fase5 import Fase5
 from urna.game.jogo import Jogo
 from urna.game.solver import Cenario, Solver
 from urna.web.componentes import formulario, iris, pagina, resultado
-from urna.web.narrativa import POR_QUE_BFS_E_DFS, TITULOS_DAS_FASES
+from urna.web.narrativa import (
+    INSTRUCOES_DAS_FASES,
+    POR_QUE_BFS_E_DFS,
+    TITULOS_DAS_FASES,
+)
 from urna.web.paineis import arvore_de_busca, tabela, tabela_solver
 from urna.web.sessao import jogos
 
@@ -45,10 +49,10 @@ def tela_resolver(comparacao=None, aviso: ResultadoAcao | None = None):
         H1("Resolver — modo automático"),
         iris("Escolha um cenário e eu procuro a rota sozinha, com BFS e com DFS, usando as mesmas "
              "regras e os mesmos estados do modo manual."),
-        formulario(
+        Div(H3("Cenário"), formulario(
             "/resolver",
             Div(
-                Label("Cenário", Select(
+                Label("Mapa", Select(
                     Option("1 · mapa da Fase 3 (8 sistemas, 6 créditos)", value="1"),
                     Option("2 · mapa da Fase 5, seções marcadas", value="2"),
                     Option("2 · mapa da Fase 5, seções derivadas da seed", value="seed"),
@@ -63,12 +67,12 @@ def tela_resolver(comparacao=None, aviso: ResultadoAcao | None = None):
                 cls="linha-form",
             ),
             Button("Resolver", cls="principal"),
-        ),
+        ), cls="painel"),
         resultado(aviso),
         resultado_solver(comparacao) if comparacao else "",
         H2("Por que BFS e DFS?"),
         Ul(*[Li(t) for t in POR_QUE_BFS_E_DFS]),
-        P(A("Voltar ao menu", href="/")),
+        ativo="resolver",
     )
 
 
@@ -129,7 +133,7 @@ def tela_resultados(session, linhas=None):
                    Span("Medindo… (alguns segundos)", cls="carregando"),
                    hx_indicator="this"),
         tabela_medicao(linhas) if linhas else "",
-        P(A("Voltar ao menu", href="/")),
+        ativo="resultados",
     )
 
 
@@ -170,18 +174,6 @@ def post(session):
 
 # --- Instruções ------------------------------------------------------------------------------------
 
-INSTRUCOES = {
-    1: "Monte a chave de ordenação (até 3 campos) e escolha Bubble, Merge ou Quick Sort. A auditoria "
-       "verifica se nenhum registro foi perdido e se a ordem é zona → seção → horário.",
-    2: "Mova as evidências entre a fila de entrada, a pilha temporária, a custódia e a quarentena. "
-       "Só válidas entram na custódia, sempre em ordem de horário. Ações podem ser desfeitas.",
-    3: "Clique nos sistemas vizinhos para se mover. Cada canal custa 1 crédito; algumas portas exigem "
-       "pistas encontradas pelo caminho. Movimentos podem ser desfeitos.",
-    4: "Escolha os componentes da chave de estado e acompanhe a ÍRIS explorando o mapa. Depois, "
-       "consulte o cofre por um estado visitado e outro nunca visitado.",
-    5: "Escolha uma zona e conduza a auditoria completa: organização, conferência, triagem e rota. "
-       "No fim, o relatório refaz todas as verificações e o solver compara BFS e DFS.",
-}
 
 
 @rotas("/instrucoes")
@@ -192,7 +184,7 @@ def get():
         iris("Você é Analista de Integridade de Dados. Recupere os cinco selos de auditoria, uma fase "
              "por vez, e abra o Cofre de Verificação."),
         H2("Fases"),
-        Ul(*[Li(Span(f"Fase {n} — {TITULOS_DAS_FASES[n]}: ", cls="ok"), texto) for n, texto in INSTRUCOES.items()]),
+        Ul(*[Li(Span(f"Fase {n} — {TITULOS_DAS_FASES[n]}: ", cls="ok"), texto) for n, texto in INSTRUCOES_DAS_FASES.items()]),
         H2("Regras gerais"),
         Ul(
             Li("As fases são liberadas em sequência, sem volta: só se avança com o selo da fase atual."),
@@ -201,5 +193,5 @@ def get():
             Li("\"Resolver\" demonstra o modo automático (BFS e DFS) fora da campanha."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),
         ),
-        P(A("Voltar ao menu", href="/")),
+        ativo="instrucoes",
     )

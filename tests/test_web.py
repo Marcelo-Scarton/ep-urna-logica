@@ -55,7 +55,7 @@ def test_htmx_e_estilo_servidos_localmente(cliente):
 
 def test_requisicao_htmx_recebe_so_o_conteudo(cliente):
     resposta = cliente.get("/instrucoes", headers={"HX-Request": "true"})
-    assert '<main id="conteudo">' in resposta.text
+    assert 'id="conteudo"' in resposta.text and 'aria-label="Menu principal"' in resposta.text
     assert "<html" not in resposta.text
 
 
@@ -173,3 +173,34 @@ def test_medicao_de_desempenho(cliente, monkeypatch):
     monkeypatch.setattr(medicao.MedidorDeDesempenho.__init__, "__defaults__", ((10, 20), 1))
     texto = cliente.post("/resultados/medir").text
     assert "Previsão teórica" in texto and "Ambiente" in texto
+
+
+# --- Interface: tela inicial, menu superior e saída com confirmação ---------------------------------
+
+
+def test_tela_inicial_apresenta_o_jogo_e_as_cinco_fases(cliente):
+    texto = cliente.get("/").text
+    assert "O Enigma da Eleição de Verídia" in texto and "falha de sincronização" in texto
+    for titulo in ("O Arquivo Embaralhado", "A Central de Triagem", "O Mapa das Seções",
+                   "O Cofre dos Estados", "A Auditoria Final"):
+        assert titulo in texto
+    assert "Começar partida" in texto
+
+
+def test_menu_superior_marca_a_secao_atual(cliente):
+    assert 'aria-current="page" class="ativo">Resolver<' in cliente.get("/resolver").text
+    nova_partida(cliente)
+    assert 'aria-current="page" class="ativo">Jogar<' in cliente.get("/fase1").text
+
+
+def test_sair_pede_confirmacao_antes_de_encerrar(cliente):
+    nova_partida(cliente)
+    assert "Encerrar a partida?" in cliente.get("/sair").text
+    assert "Continuar partida" in cliente.get("/").text  # o GET só pergunta, não encerra
+    assert "Até logo" in cliente.post("/sair").text
+    assert "Começar partida" in cliente.get("/").text
+
+
+def test_reiniciar_fase_pede_confirmacao(cliente):
+    nova_partida(cliente)
+    assert 'hx-confirm="Reiniciar a fase atual?' in cliente.get("/fase1").text

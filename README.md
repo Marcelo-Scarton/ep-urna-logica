@@ -20,7 +20,7 @@ são apenas números de 1 a 5.
 ## Como jogar
 
 1. Inicie o jogo (veja [Como executar](#como-executar)) e abra o endereço no navegador.
-2. No menu, escolha **Nova partida**, informe um codinome e, se quiser, uma **seed** (a mesma seed
+2. Na tela inicial, clique em **Começar partida**, informe um codinome e, se quiser, uma **seed** (a mesma seed
    reproduz os mesmos lotes e embaralhamentos).
 3. Leia a fala da ÍRIS no início de cada fase: ela explica o objetivo e o que será verificado.
 4. Ao conquistar o selo, use **Avançar para a próxima fase**. Se travar, **Reiniciar fase** recomeça só a fase atual.
@@ -34,7 +34,7 @@ são apenas números de 1 a 5.
 | 4 — O Cofre dos Estados | Monte a **chave de estado** (posição, pistas, créditos, portas) e veja a ÍRIS explorar o mapa guardando estados numa árvore AVL, passo a passo ou de uma vez. Depois consulte o cofre. | Rota encontrada sem colisões, e duas consultas: um estado visitado e um nunca visitado. |
 | 5 — A Auditoria Final | Escolha a zona, organize o lote, faça a triagem das divergências e percorra o mapa buscando os laudos exigidos. | Relatório final com veredito "Trilha consistente". |
 
-No menu, **Resolver** executa o modo automático (BFS e DFS) nos mapas do jogo e mostra a árvore de
+No menu superior, **Resolver** executa o modo automático (BFS e DFS) nos mapas do jogo e mostra a árvore de
 busca e as métricas; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
 regras dentro do próprio jogo.
 

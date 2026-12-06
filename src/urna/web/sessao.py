@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fasthtml.common import A, P
+from fasthtml.common import H1, A, P
 
 from urna.game.jogo import Jogo
 from urna.web.componentes import iris, pagina, titulo_da_fase
@@ -38,8 +38,9 @@ jogos = RepositorioDeJogos()
 def sem_partida():
     return pagina(
         "Sem partida",
+        H1("Nenhuma partida em andamento"),
         iris("Não há partida em andamento nesta sessão."),
-        P(A("Iniciar uma partida", href="/novo"), " · ", A("Menu", href="/")),
+        P(A("Começar uma partida", href="/novo", cls="botao principal")),
     )
 
 
@@ -53,7 +54,7 @@ def acesso_negado(jogo: Jogo, numero: int):
         f"Fase {numero}",
         titulo_da_fase(numero),
         iris(fala),
-        P(A(f"Ir para a fase atual (Fase {jogo.numero_fase_atual})", href=f"/fase{jogo.numero_fase_atual}")),
+        P(A(f"Ir para a fase atual (Fase {jogo.numero_fase_atual})", href=f"/fase{jogo.numero_fase_atual}", cls="botao principal")),
         jogo=jogo,
     )
 
