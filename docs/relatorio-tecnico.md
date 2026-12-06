@@ -3,7 +3,7 @@
 **Relatório técnico** — Exercício Programa de Estruturas de Dados e Análise de Algoritmos
 Mestrado Profissional em Computação Aplicada — IPT
 
-Autor: [A COMPLETAR] · Data: [A COMPLETAR]
+Autor: Marcelo Euzebio Scarton · Data: 05/12/2026
 
 > Verídia, seus locais, registros, códigos e opções são inteiramente fictícios. O jogo não
 > representa nenhuma eleição, pessoa, partido ou resultado real.
@@ -333,8 +333,11 @@ Exemplos de curadoria crítica (detalhados no registro abaixo):
   classes coesas.
 - Reduzi os tamanhos da medição de desempenho depois de ver que 5 000 registros levavam ~20 s.
 
-[A COMPLETAR PELO AUTOR: como você revisou o código gerado, o que precisou entender ou estudar,
-e em que pontos discordou da IAG.]
+O código gerado foi revisado sequencialmente, à medida que as etapas eram executadas em conjunto
+com a IAG. Antes de qualquer implementação, foram feitas todas as definições técnicas e funcionais
+(escopo, narrativa, regras de cada fase e modelo de dados) e traçado um plano em etapas, seguindo o
+roteiro da seção 13 do enunciado. Cada etapa só foi encerrada depois de revisada, testada e
+registrada nesta tabela.
 
 <!-- incluir: docs/registro-iag.md -->
 
