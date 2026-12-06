@@ -137,8 +137,13 @@ só seria usado na verificação M1, com grau máximo 4 — diferença desprezí
 ### 4.2. Função de sucessores
 
 ```
-sucessores(estado, grafo) → lista de (ação, novo_estado)
+RegrasDeMovimento(grafo).mover(estado, destino)   → Movimento (aceito/recusado, regra, novo estado)
+RegrasDeMovimento(grafo).sucessores(estado)       → lista de (destino, novo_estado)
+RegrasDeMovimento(grafo).percorrer(estado, rota)  → estado final e o primeiro movimento recusado
 ```
+
+Implementado na Etapa 7 como a classe `RegrasDeMovimento` (`src/urna/core/estado.py`):
+`sucessores` e `percorrer` chamam `mover`, que é o único lugar onde M1–M3 são verificadas.
 
 Para cada vizinho da posição atual (ordem alfabética), aplica as verificações M1–M3; se o
 movimento for válido, gera o novo estado (posição = vizinho, créditos − custo, pistas ∪ pista do

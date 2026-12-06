@@ -294,7 +294,7 @@ coletadas, portas liberadas e créditos restantes.
 | # | Condição | Mensagem de recusa (exemplo) |
 |---|---|---|
 | M1 | Existe canal entre a posição atual e o destino | "Não há canal entre Arquivo Norte e Unidade Oeste." |
-| M2 | A porta do destino está liberada | "Acesso negado ao Centro de Validação: é preciso a credencial de autenticação." |
+| M2 | A porta do destino está liberada | "Acesso negado: Centro de Validação exige a credencial de autenticação." |
 | M3 | Créditos ≥ custo do canal | "Créditos insuficientes: o trajeto custa 1, restam 0." |
 
 Movimento aceito → novo estado: posição = destino, créditos −1, coleta da pista do destino (se
