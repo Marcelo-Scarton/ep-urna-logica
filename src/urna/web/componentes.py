@@ -7,7 +7,7 @@ Todo formulário funciona de duas formas: com htmx (atualiza só o ``<main>``) e
 
 from __future__ import annotations
 
-from fasthtml.common import A, Button, Div, Footer, Form, H1, Header, Input, Li, Main, Nav, Ol, P, Span, Title
+from fasthtml.common import A, Button, Details, Div, Footer, Form, H1, Header, Input, Li, Main, Nav, Ol, P, Span, Summary, Title
 
 from urna.core.estado import Estado
 from urna.core.mapas import AUTENTICACAO, SEQUENCIA, laudo
@@ -85,6 +85,18 @@ def titulo_da_fase(numero: int):
 
 def iris(*falas: str):
     return Div(Span("ÍRIS", cls="iris-nome"), Div(*[P(f) for f in falas if f]), cls="iris")
+
+
+def expansivel(rotulo: str, *conteudo, detalhe: str = "", aberto: bool = False):
+    """Conteúdo longo recolhido: o cabeçalho diz o que há dentro e se clicar mostra ou oculta."""
+    return Details(
+        Summary(Span(rotulo, cls="expansivel-rotulo"),
+                Span(detalhe, cls="expansivel-detalhe") if detalhe else "",
+                Span(cls="expansivel-acao", aria_hidden="true")),
+        Div(*conteudo, cls="expansivel-corpo"),
+        cls="expansivel",
+        open=aberto,
+    )
 
 
 # --- Mensagens -----------------------------------------------------------------------------------

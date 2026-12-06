@@ -9,13 +9,13 @@ from fasthtml.common import (
     A,
     APIRouter,
     Button,
-    Details,
     Div,
     Li,
     Ol,
     P,
+    Section,
     Span,
-    Summary,
+    Strong,
     Ul,
 )
 
@@ -27,13 +27,13 @@ from urna.game.jogador_automatico import (
     PartidaAutomatica,
 )
 from urna.game.jogo import Jogo
-from urna.web.componentes import formulario, iris, nome_da_pista, pagina, resultado
+from urna.web.componentes import expansivel, formulario, iris, nome_da_pista, pagina, resultado
 from urna.web.narrativa import (
     INSTRUCOES_DAS_FASES,
     POR_QUE_BFS_E_DFS,
     TITULOS_DAS_FASES,
 )
-from urna.web.paineis import arvore_de_busca, tabela, tabela_solver
+from urna.web.paineis import arvores_de_busca, tabela, tabela_solver
 from urna.web.sessao import jogos
 from urna.web.telas.fase5 import relatorio
 
@@ -62,8 +62,8 @@ def tela_resolver(partida: PartidaAutomatica | None = None):
 
 
 def resultado_automatico(partida: PartidaAutomatica):
-    linhas = [(f"Fase {f.numero}", TITULOS_DAS_FASES[f.numero], f.resumo, f.estados_explorados,
-               f"{f.tempo_ms:.1f}", "✓" if f.selo else "✗") for f in partida.fases]
+    linhas = [(A(f"Fase {f.numero}", href=f"#fase-auto-{f.numero}"), TITULOS_DAS_FASES[f.numero], f.resumo,
+               f.estados_explorados, f"{f.tempo_ms:.1f}", "✓" if f.selo else "✗") for f in partida.fases]
     conclusao = (f"Conquistei os cinco selos e abri o Cofre de Verificação em {partida.tempo_total_ms:.0f} ms."
                  if partida.concluida else
                  f"Parei na Fase {partida.fases[-1].numero}: as regras não concederam o selo.")
@@ -73,7 +73,7 @@ def resultado_automatico(partida: PartidaAutomatica):
         resultado(ResultadoAcao(partida.concluida, conclusao)),
         tabela(("Fase", "Título", "Como resolvi", "Estados explorados", "Tempo (ms)", "Selo"), linhas),
         H2("Jogadas, fase a fase"),
-        P("Cada linha é uma ação feita na partida pelos mesmos métodos do modo manual, seguida da "
+        P("Cada item é uma ação feita na partida pelos mesmos métodos do modo manual, seguida da "
           "resposta do próprio jogo.", cls="apagado"),
         *[jogadas_da_fase(f) for f in partida.fases],
         H2("BFS × DFS em dois cenários"),
@@ -85,14 +85,20 @@ def resultado_automatico(partida: PartidaAutomatica):
 
 
 def jogadas_da_fase(fase: FaseAutomatica):
+    selo = Jogo.SELOS[fase.numero - 1]
     buscas = [(nome, "sim" if b.encontrou else "não", b.estados_explorados, f"{b.tempo_ms:.2f}")
               for nome, b in fase.buscas]
-    return Details(
-        Summary(f"Fase {fase.numero} — {TITULOS_DAS_FASES[fase.numero]} "
-                f"({len(fase.acoes)} {'ação' if len(fase.acoes) == 1 else 'ações'})"),
-        P(fase.estrategia, cls="apagado"),
-        Ol(*[Li(a) for a in fase.acoes]),
-        tabela(("Busca", "Achou", "Estados explorados", "Tempo (ms)"), buscas),
+    return Section(
+        Div(H3(f"Fase {fase.numero} — {TITULOS_DAS_FASES[fase.numero]}"),
+            Span(f"✓ {selo}" if fase.selo else f"✗ sem o {selo}", cls="etiqueta " + ("ok" if fase.selo else "erro")),
+            cls="cabecalho-fase-auto"),
+        P(Strong("Como resolvi: "), fase.estrategia),
+        Ol(*[Li(a) for a in fase.acoes], cls="lista-jogadas"),
+        expansivel("Buscas executadas", tabela(("Busca", "Achou", "Estados explorados", "Tempo (ms)"), buscas),
+                   detalhe=f"{len(fase.buscas)} {'busca' if len(fase.buscas) == 1 else 'buscas'}, "
+                           f"{fase.estados_explorados} estados explorados, {fase.tempo_ms:.1f} ms"),
+        id=f"fase-auto-{fase.numero}",
+        cls="painel fase-auto",
     )
 
 
@@ -103,8 +109,7 @@ def comparacao_no_mapa(comparacao):
         H3(cenario.nome),
         P(f"Créditos: {cenario.inicial.creditos} · exigências do destino: {exigidas}", cls="apagado"),
         tabela_solver(comparacao),
-        Details(Summary("Árvore de busca da BFS"), arvore_de_busca(comparacao.bfs)),
-        Details(Summary("Árvore de busca da DFS"), arvore_de_busca(comparacao.dfs)),
+        arvores_de_busca(comparacao),
     )
 
 

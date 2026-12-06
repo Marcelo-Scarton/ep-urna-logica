@@ -260,7 +260,7 @@ class JogadorAutomatico:
         fase5 = self.jogo.fase5
         fase = FaseAutomatica(
             5, "Fases 1 a 3 encadeadas",
-            f"Zona {zona} (derivada da seed); depois as mesmas buscas das Fases 1, 2 e 3, encadeadas, e o "
+            f"Analisa a zona {zona}; depois as mesmas buscas das Fases 1, 2 e 3, encadeadas, e o "
             "relatório de consistência.",
         )
         fase.acoes.append(fase5.escolher_zona(zona).mensagem)

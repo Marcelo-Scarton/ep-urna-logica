@@ -272,3 +272,19 @@ def test_fase2_mostra_a_custodia_esperada_com_progresso(cliente):
 def test_nova_partida_nao_pede_seed(cliente):
     html = cliente.get("/novo").text
     assert 'name="codinome"' in html and 'name="seed"' not in html and "seed" not in html.lower()
+
+
+def test_tela_inicial_nao_repete_a_historia(cliente):
+    texto = cliente.get("/").text
+    assert texto.count("falha de sincronização") == 1
+    assert "A missão" not in texto and "A ÍRIS guia você" in texto
+
+
+def test_resolver_mostra_as_jogadas_sem_precisar_expandir(cliente):
+    texto = cliente.post("/resolver").text
+    for numero in range(1, 6):
+        assert f'id="fase-auto-{numero}"' in texto and f'href="#fase-auto-{numero}"' in texto
+    assert 'class="lista-jogadas"' in texto and "Como resolvi:" in texto
+    # o que continua recolhido diz o que há dentro
+    assert texto.count('class="expansivel"') >= 9  # buscas das 5 fases + 4 árvores de busca
+    assert "estados descobertos" in texto

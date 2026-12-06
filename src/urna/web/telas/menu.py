@@ -33,11 +33,6 @@ def get(session):
             cls="abertura",
         ),
         Section(
-            H2("A missão"),
-            iris(*ABERTURA_DO_JOGO[:3]),
-            cls="secao",
-        ),
-        Section(
             H2("Cinco fases, cinco selos"),
             Div(*[cartao_da_fase(numero) for numero in TITULOS_DAS_FASES], cls="grade-fases"),
             cls="secao",
@@ -45,6 +40,8 @@ def get(session):
         Section(
             H2("Como funciona"),
             Ul(
+                Li(Strong("A ÍRIS guia você. "),
+                   "O sistema de apoio da auditoria explica, no início de cada fase, o objetivo e o que será verificado."),
                 Li(Strong("Uma fase por vez. "), "Cada fase libera a seguinte quando você conquista o selo."),
                 Li(Strong("Erros não estragam a partida. "),
                    "Ações inválidas são recusadas com uma explicação; em algumas fases é possível desfazer."),

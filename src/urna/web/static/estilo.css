@@ -269,6 +269,40 @@ tr.destaque td { background: var(--alerta-fundo) !important; color: #5c3c00; fon
 .mapa .porta { fill: var(--alerta); font-family: var(--sans); font-size: 11.5px; font-weight: 600; text-anchor: middle; }
 .mapa .porta.liberada { fill: var(--sucesso); }
 
+/* --- Conteúdo recolhido (expansível) ---------------------------------------------------------- */
+
+.expansivel {
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+  margin: .6rem 0;
+}
+.expansivel > summary {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem;
+  padding: .6rem .9rem; cursor: pointer; list-style: none;
+}
+.expansivel > summary::-webkit-details-marker { display: none; }
+.expansivel > summary::before { content: "▸"; color: var(--primaria); transition: transform .15s; }
+.expansivel[open] > summary::before { transform: rotate(90deg); }
+.expansivel > summary:hover { background: var(--primaria-clara); }
+.expansivel > summary:focus-visible { outline: 2px solid var(--primaria); outline-offset: -2px; }
+.expansivel-rotulo { font-weight: 600; color: var(--texto); }
+.expansivel-detalhe { color: var(--apagado); font-size: .9rem; }
+.expansivel-acao { margin-left: auto; color: var(--primaria); font-size: .88rem; font-weight: 600; }
+.expansivel-acao::after { content: "Mostrar"; }
+.expansivel[open] .expansivel-acao::after { content: "Ocultar"; }
+.expansivel[open] > summary { border-bottom: 1px solid var(--borda); }
+.expansivel-corpo { padding: .75rem .9rem; overflow-x: auto; }
+.expansivel-corpo table { box-shadow: none; }
+
+/* --- Modo automático (Resolver) --------------------------------------------------------------- */
+
+.fase-auto { margin: 1rem 0; scroll-margin-top: 5rem; }
+.cabecalho-fase-auto { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.cabecalho-fase-auto h3 { margin: 0; }
+.etiqueta.ok { color: var(--sucesso); border-color: var(--sucesso); }
+.etiqueta.erro { color: var(--erro); border-color: var(--erro); }
+.lista-jogadas { margin: .5rem 0; padding-left: 1.6rem; }
+.lista-jogadas li { margin: .2rem 0; }
+
 /* --- Árvores (AVL e árvore de busca) ---------------------------------------------------------- */
 
 .arvore ul { list-style: none; margin: 0; padding-left: 1.1rem; border-left: 1px dashed var(--borda-forte); }

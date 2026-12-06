@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, Button, Details, Div, Label, Option, P, Select, Span, Summary
+from fasthtml.common import H2, H3, APIRouter, Button, Div, Label, Option, P, Select, Span
 
 from urna.core.registro import Status
 from urna.core.resultado import ResultadoAcao
 from urna.game.organizacao import JogadaOrdenacao
 from urna.game.fase5 import Etapa, Fase5, Relatorio
 from urna.game.jogo import Jogo
-from urna.web.componentes import formulario, iris, mensagem, nome_da_pista, pagina, resultado, titulo_da_fase
+from urna.web.componentes import expansivel, formulario, iris, mensagem, nome_da_pista, pagina, resultado, titulo_da_fase
 from urna.web.narrativa import ABERTURAS_DAS_FASES, COFRE_ABERTO, FASE5_ETAPAS
 from urna.web.paineis import (
-    arvore_de_busca,
+    arvores_de_busca,
     formulario_ordenacao,
     painel_mapa,
     painel_triagem,
@@ -101,8 +101,8 @@ def etapa_triagem(fase: Fase5, jogada):
     divergentes = [r for r in fase.organizador.lista if r.status is Status.DIVERGENTE]
     return Div(
         iris(FASE5_ETAPAS["TRIAGEM"]),
-        Details(Summary(f"Conferência: {len(divergentes)} divergências no lote"),
-                tabela_registros(fase.organizador.lista)),
+        expansivel("Conferência do lote", tabela_registros(fase.organizador.lista),
+                   detalhe=f"{len(divergentes)} divergências; tabela com todos os registros"),
         resultado_triagem(jogada),
         painel_triagem(fase.triagem, "/fase5/triar"),
     )
@@ -144,8 +144,7 @@ def relatorio(r: Relatorio, selo: bool):
         iris(f"A rota percorrida custou {r.creditos_gastos} créditos. Minha BFS encontrou uma de {bfs.custo}, "
              f"e a DFS uma de {r.solver.dfs.custo}."),
         tabela_solver(r.solver),
-        Details(Summary("Árvore de busca da BFS"), arvore_de_busca(bfs)),
-        Details(Summary("Árvore de busca da DFS"), arvore_de_busca(r.solver.dfs)),
+        arvores_de_busca(r.solver),
         H3("6. Veredito"),
         tabela(("Verificação", "Resultado", "Detalhe"),
                [(c, "✓" if v.ok else "✗", v.mensagem) for c, v in r.verificacoes.items()]),

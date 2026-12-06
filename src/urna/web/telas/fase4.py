@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, Button, Details, Div, Input, Label, Option, P, Select, Span, Summary
+from fasthtml.common import H2, H3, APIRouter, Button, Div, Input, Label, Option, P, Select, Span
 
 from urna.core.busca import PassoDeBusca
 from urna.core.cofre import Classificacao
@@ -11,6 +11,7 @@ from urna.game.fase4 import ConsultaAoCofre, Fase4
 from urna.game.jogo import Jogo
 from urna.web.componentes import (
     acao,
+    expansivel,
     formatar_chave,
     formatar_estado,
     formulario,
@@ -104,14 +105,15 @@ def final(fase: Fase4):
             [(" → ".join(["A", *r.acoes]) if r.encontrou else "não encontrada", r.cofre.inseridos,
               r.altura_avl, r.rotacoes, r.repetidos, r.colisoes)],
         ),
-        Details(Summary("Árvore AVL do cofre (chave, altura h, fator de balanceamento FB)"),
-                desenho_avl(r.cofre.arvore.instantaneo())),
-        Details(
-            Summary(f"Registro de rotações ({len(eventos)})"),
+        expansivel("Árvore AVL do cofre", desenho_avl(r.cofre.arvore.instantaneo()),
+                   detalhe="chave, altura h e fator de balanceamento FB de cada nó"),
+        expansivel(
+            "Registro de rotações",
             *[Div(P(f"{i}. Rotação {e.tipo} no nó {formatar_chave(e.chave)}", cls="mono"),
                   Div(Div(P("Antes", cls="apagado"), desenho_avl(e.antes)),
                       Div(P("Depois", cls="apagado"), desenho_avl(e.depois)), cls="colunas"))
               for i, e in enumerate(eventos, start=1)],
+            detalhe=f"{len(eventos)} rotações, com a árvore antes e depois de cada uma",
         ),
     )
 

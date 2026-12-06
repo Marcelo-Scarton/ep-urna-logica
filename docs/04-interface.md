@@ -32,7 +32,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 
 ## 3. Telas
 
-- **Início (RF01)**: apresentação do jogo (história, missão, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
+- **Início (RF01)**: apresentação do jogo (história em um parágrafo, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. A abertura completa da ÍRIS fica só em Nova partida, para não repetir a história. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
 - **Nova partida**: abertura da ÍRIS e codinome. A seed não aparece para o jogador: é fixa (42) dentro do jogo, para os dados serem reproduzíveis nos testes e no relatório.
 - **Barra da partida (RF02)**: analista, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
 - **Sair**: confirma antes de encerrar a partida.
@@ -53,8 +53,14 @@ e reinício; a narrativa deve ajudar a entender as regras.
   relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
 - **Resolver**: sem campos; informa que usa os mesmos dados da partida e a zona que analisará na
   Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das
-  cinco fases (estratégia, estados explorados, tempo, selo), as jogadas de cada fase com a resposta
-  do jogo, a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e árvores de busca) e o
+  cinco fases (estratégia, estados explorados, tempo, selo; cada fase é um link para o seu
+  quadro), um quadro por fase sempre visível (selo, como resolveu e a lista numerada de jogadas com
+  a resposta do jogo), a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e árvores de busca) e o
   relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
 - **Instruções**: objetivo, resumo de cada fase e regras gerais.
+
+**Conteúdo recolhido.** Tabelas longas e árvores ficam em um componente expansível único
+(`expansivel`): cabeçalho com borda, seta, um resumo do que há dentro (por exemplo, "45 estados
+descobertos, 45 explorados") e a indicação "Mostrar"/"Ocultar" à direita. O que a pessoa precisa
+ler para entender o resultado (jogadas, veredito) nunca fica recolhido.

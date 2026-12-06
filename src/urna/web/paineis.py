@@ -35,6 +35,7 @@ from urna.game.solver import ComparacaoSolver
 from urna.game.triagem import JogadaTriagem, Triagem
 from urna.web.componentes import (
     acao,
+    expansivel,
     formatar_estado,
     formatar_pistas,
     formulario,
@@ -322,7 +323,8 @@ def arvore_de_busca(r: ResultadoExploracao):
         return Li(Details(Summary(rotulo_ft), Ul(*[item(f) for f in descendentes]), open=id(no) in na_solucao))
 
     return Div(
-        P(f"{len(r.arvore)} nós descobertos; nós expansíveis. Caminho da solução em destaque.", cls="apagado"),
+        P("Cada linha é um estado: (sistema, pistas, créditos). Clique em um estado para ver os que ele "
+          "gerou; o caminho da solução já vem aberto e em destaque.", cls="apagado"),
         Ul(item(raiz)),
         cls="arvore",
     )
@@ -330,3 +332,12 @@ def arvore_de_busca(r: ResultadoExploracao):
 
 def desenho_avl(instantaneo):
     return Pre(instantaneo.desenhar() if instantaneo else "(vazia)")
+
+
+def arvores_de_busca(comparacao: ComparacaoSolver):
+    """As árvores de busca da BFS e da DFS, recolhidas, com o tamanho de cada uma no cabeçalho."""
+    return Div(*[
+        expansivel(f"Árvore de busca da {r.algoritmo.upper()}", arvore_de_busca(r),
+                   detalhe=f"{len(r.arvore)} estados descobertos, {r.estados_explorados} explorados")
+        for r in (comparacao.bfs, comparacao.dfs)
+    ])
