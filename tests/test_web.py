@@ -54,6 +54,7 @@ def test_htmx_e_estilo_servidos_localmente(cliente):
     assert 'src="/htmx.min.js"' in pagina and "cdn" not in pagina.lower()
     assert cliente.get("/htmx.min.js").status_code == 200
     assert cliente.get("/estilo.css").status_code == 200
+    assert 'href="/estilo.css?v=' in pagina  # versão no endereço: o navegador não usa CSS antigo do cache
 
 
 def test_requisicao_htmx_recebe_so_o_conteudo(cliente):
