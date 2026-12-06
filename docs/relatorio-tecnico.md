@@ -378,4 +378,31 @@ hospedagem em um provedor de aplicações Python.
 
 ### 10.4. Conclusão
 
-[A COMPLETAR PELO AUTOR.]
+O objetivo do EP foi atingido: *Urna Lógica* tem cinco fases integradas numa campanha jogável no
+navegador, com feedback a cada ação, reinício e conclusão. As estruturas de dados (vetor de
+registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
+cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
+recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
+as mesmas regras do modo manual. Os 470 testes automatizados cobrem os casos mínimos da seção 15 e
+todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
+deste relatório.
+
+Mais do que a soma das partes, o projeto mostrou na prática três ideias da disciplina:
+
+- **A escolha do algoritmo muda o resultado, não só o tempo.** Ordenações sucessivas só preservam o
+  desempate com algoritmos estáveis. Na Fase 1, a mesma sequência de passadas que funciona com o
+  Merge Sort falha com o Quick Sort.
+- **A chave de estado define o que a busca consegue ver.** Com chave só de posição, a exploração
+  registra 10 colisões e não encontra rota; com a chave completa, encontra a rota de custo 5 sem
+  nenhuma colisão. Um controle de visitados mal projetado não deixa a busca apenas mais lenta: deixa
+  a busca errada.
+- **BFS e DFS respondem perguntas diferentes.** A BFS garantiu o custo mínimo em todos os cenários
+  (5, 6, 8 e 10), ao preço de uma fronteira de até 92 estados. A DFS guardou só o caminho atual
+  (fronteira de no máximo 12), mas gastou toda a folga de créditos. Por isso cada uma foi usada onde
+  faz sentido: DFS para responder "ainda existe saída?", BFS para encontrar a melhor rota.
+
+As medições confirmaram a análise teórica: o crescimento quadrático do Bubble Sort contra o n·log n
+do Merge Sort, e a altura da AVL sempre abaixo do limite de 1,44·log₂(n + 2).
+
+[A COMPLETAR PELO AUTOR: reflexão pessoal — o que aprendeu, o que faria diferente e como avalia
+o uso da IAG com curadoria.]
