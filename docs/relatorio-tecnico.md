@@ -368,7 +368,6 @@ registrada nesta tabela.
 - A DFS para na primeira solução; não explora todas as possibilidades (admitido pela seção 9.2).
 - A AVL não implementa remoção, que o jogo não usa.
 - Os tempos medidos valem para a máquina registrada; comparações entre máquinas exigem cautela.
-<!-- PENDENTE: resultado do teste com uma pessoa que não programou o jogo (Etapa 12). -->
 
 ### 10.3. Melhorias possíveis
 
@@ -403,5 +402,3 @@ Mais do que a soma das partes, o projeto mostrou na prática três ideias da dis
 
 As medições confirmaram a análise teórica: o crescimento quadrático do Bubble Sort contra o n·log n
 do Merge Sort, e a altura da AVL sempre abaixo do limite de 1,44·log₂(n + 2).
-
-<!-- PENDENTE: reflexão pessoal — o que aprendeu, o que faria diferente e como avalia o uso da IAG. -->
