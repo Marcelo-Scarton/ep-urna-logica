@@ -56,13 +56,15 @@ todas as ações também funcionam sem JavaScript.
 O jogo também pode ser publicado como *Web Service* gratuito no [Render](https://render.com), a
 partir do branch `main`. A configuração está em `render.yaml`:
 
-- o Render detecta o `uv.lock`, instala as dependências com `uv sync` e inicia com `uv run urna`;
-- `HOST` e `PORT` vêm do ambiente (localmente, o padrão continua `127.0.0.1:5001`);
-- `URNA_CHAVE_SESSAO` assina o cookie da sessão e é gerada pelo próprio Render (localmente, o
-  FastHTML usa o arquivo `.sesskey`, fora do git).
+- build: `uv sync --frozen && uv cache prune --ci` (o Render detecta o `uv.lock` e usa o uv);
+- start: `uv run --frozen urna`;
+- nenhuma variável de ambiente: o Render define `PORT`, e com ela o jogo passa a atender
+  conexões externas (sem `PORT`, continua em `127.0.0.1:5001`). A chave que assina o cookie da
+  sessão é gerada pelo FastHTML a cada início, o que não traz perda extra, já que as partidas
+  também se perdem quando o serviço reinicia.
 
-Para publicar: no painel do Render, **New → Blueprint**, escolha este repositório e confirme. Cada
-push no `main` publica uma nova versão.
+Para publicar: no painel do Render, crie um *Web Service* com esses comandos (ou use **New →
+Blueprint** com este repositório). Cada push no `main` publica uma nova versão.
 
 Limitações do plano gratuito: o serviço dorme após 15 minutos sem acesso, e o primeiro acesso
 depois disso leva cerca de um minuto. Como as partidas ficam na memória do servidor (sem banco
