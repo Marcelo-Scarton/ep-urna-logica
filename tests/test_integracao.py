@@ -23,7 +23,7 @@ def jogar_fase3(caminho):
 
 def test_rota_do_solver_conquista_o_selo_no_modo_manual():
     comparacao = Solver().resolver(Cenario.mapa_da_fase3())
-    for busca in (comparacao.bfs, comparacao.dfs):
+    for busca in comparacao.resultados:
         fase, jogadas = jogar_fase3(["A", *busca.acoes])
         assert all(j.acao.ok for j in jogadas)
         assert fase.selo
@@ -56,7 +56,7 @@ def test_solver_chama_as_regras_do_modo_manual(monkeypatch):
     paralelo que ignore as regras."""
     monkeypatch.setattr(RegrasDeMovimento, "sucessores", lambda self, estado: [])
     comparacao = Solver().resolver(Cenario.mapa_da_fase3())
-    assert not comparacao.bfs.encontrou and not comparacao.dfs.encontrou
+    assert not any(r.encontrou for r in comparacao.resultados)
 
 
 def test_solver_explora_estados_em_vez_de_resposta_fixa():

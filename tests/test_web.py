@@ -357,3 +357,14 @@ def test_busca_passo_a_passo_sem_javascript_e_parametros_invalidos(cliente):
     assert "<html" in pagina_inteira and "Passo 2: a DFS entra em" in pagina_inteira
     assert "Cenário inválido" in cliente.get("/busca?secoes=x", headers={"HX-Request": "true"}).text
     assert "BFS tira" in cliente.get("/busca?algoritmo=zzz&passo=1", headers={"HX-Request": "true"}).text
+
+
+def test_a_estrela_na_comparacao_e_na_busca_passo_a_passo(cliente):
+    texto = cliente.post("/resolver").text
+    assert "BFS × DFS × A* em dois cenários" in texto and "fila de prioridade" in texto
+    assert texto.count("<td>A*</td>") == 3  # Fases 3 e 5 do Resolver e o relatório final
+    cabecalho = {"HX-Request": "true"}
+    passo = cliente.get("/busca?secoes=1&algoritmo=aestrela&passo=2", headers=cabecalho).text
+    assert "Passo 2: o A* tira" in passo and "Fila de prioridade" in passo and "f = " in passo
+    final = cliente.get("/busca?secoes=1&algoritmo=aestrela&passo=999", headers=cabecalho).text
+    assert "Chegou ao Centro de Validação" in final and "6 travessias" in final

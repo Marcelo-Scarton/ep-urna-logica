@@ -31,7 +31,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
 | `web/mapa_svg.py` | Desenho do mapa. |
 | `web/avl_svg.py` | Desenho da árvore AVL do cofre (Fase 4), com destaques por passo e caminho de consulta. |
 | `web/busca_svg.py` | Desenho da árvore de busca (deitada, raiz à esquerda) até um passo, com o nó expandido, os novos, a fronteira e o caminho da solução. |
-| `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
+| `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS × A*. |
 | `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções; busca passo a passo (rota `/busca`). |
 
 ## 3. Telas
@@ -63,8 +63,9 @@ e reinício; a narrativa deve ajudar a entender as regras.
   busca é destacado na árvore. Um quadro "Objetivo da fase" marca as duas exigências do selo.
 - **Fase 5**: escolha do lote por cartões (registros com alerta, laudos a coletar, rota mínima e
   nível de desafio); trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
-  relatório tem as seis seções, a tabela BFS × DFS, a busca passo a passo e o veredito C1–C6.
-- **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS ou DFS; "Próximo passo", "+10
+  relatório tem as seis seções, a tabela BFS × DFS × A*, a busca passo a passo e o veredito C1–C6.
+- **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS, DFS ou A* (fila de prioridade com a
+  nota f = g + h de cada situação); "Próximo passo", "+10
   passos", "Executar tudo" e "Recomeçar"; a árvore de busca cresce a cada passo (expandida, novas,
   na fronteira e, no fim, a solução), ao lado da fila da BFS ou da pilha da recursão da DFS, com uma
   frase dizendo o que aconteceu no passo.
@@ -72,7 +73,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
   Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das
   cinco fases (estratégia, estados explorados, tempo, selo; cada fase é um link para o seu
   quadro), um quadro por fase sempre visível (selo, como resolveu e a lista numerada de jogadas com
-  a resposta do jogo), a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
+  a resposta do jogo), a comparação BFS × DFS × A* nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
   relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
 - **Instruções**: objetivo, resumo de cada fase e regras gerais.

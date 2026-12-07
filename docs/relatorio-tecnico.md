@@ -143,14 +143,14 @@ entre regras, estruturas, algoritmos, interface e dados de entrada (seção 12):
 
 | Camada | Módulos | Responsabilidade |
 |---|---|---|
-| `core/` | `pilha`, `fila`, `lista_ligada`, `avl`, `no`, `ordenacao`, `grafo`, `estado`, `busca`, `cofre`, `registro`, `evidencia`, `gerador`, `mapas`, `medicao`, `resultado` | Estruturas de dados e algoritmos, sem conhecer o jogo |
+| `core/` | `pilha`, `fila`, `fila_prioridade`, `lista_ligada`, `avl`, `no`, `ordenacao`, `grafo`, `estado`, `busca`, `cofre`, `registro`, `evidencia`, `gerador`, `mapas`, `medicao`, `resultado` | Estruturas de dados e algoritmos, sem conhecer o jogo |
 | `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `busca_passo_a_passo`, `jogador_automatico`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
 | `web/` | `app`, `sessao`, `componentes`, `paineis`, `mapa_svg`, `avl_svg`, `busca_svg`, `narrativa`, `telas/` | Apresentação; nenhuma regra |
 
 Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5), `Triagem` (2 e 5),
 `NavegacaoNoMapa` (3 e 5) e `Busca` (impasse, ÍRIS e solver). A interface funciona offline: o htmx
 é servido pelo projeto e todo formulário também funciona sem JavaScript; o único script próprio é de
-apresentação (seção 6.4).
+apresentação (seção 6.5).
 
 Execução: `uv run urna` (abre em http://127.0.0.1:5001) e `uv run pytest`. O jogo também está
 publicado em https://ep-urna-logica.onrender.com (Render, plano gratuito: o serviço dorme após 15 minutos sem acesso, o
@@ -168,6 +168,7 @@ Todas são implementações próprias, sem bibliotecas prontas.
 | Fila | Nós encadeados; ponteiros para início e fim | `enqueue`, `dequeue`, `peek`, `is_empty`: O(1) | Fila de entrada (Fase 2); BFS |
 | Lista duplamente ligada | Nós com `anterior` e `proximo`; início, fim, tamanho | Pontas O(1); meio O(n), percorrendo pela ponta mais próxima | Custódia e quarentena |
 | Árvore AVL | Nó com chave, valor, filhos e altura | Busca (com caminho) e inserção O(log n); 4 rotações | Cofre de estados visitados (Fase 4, solver, impasse) |
+| Fila de prioridade (bônus) | Heap mínimo num vetor; pai em (i − 1) // 2 | `inserir`, `remover_menor`: O(log n); `consultar_menor`: O(1); empate sai na ordem de chegada | Fronteira do A* (comparação do solver) |
 
 Decisões relevantes:
 
@@ -231,7 +232,7 @@ observa passo a passo. No solver, as duas são executadas e comparadas.
 
 ### 6.3. Solver
 
-O solver (`game/solver.py`) monta o cenário e executa BFS e DFS com as mesmas `RegrasDeMovimento`
+O solver (`game/solver.py`) monta o cenário e executa BFS e DFS (e, como bônus, o A* da seção 6.4) com as mesmas `RegrasDeMovimento`
 do modo manual; não há solução paralela nem resposta fixa. A rota do jogador é revalidada movimento
 a movimento pelas mesmas regras (verificação C5).
 
@@ -244,7 +245,32 @@ exploração não ter colisões. A solução encontrada é então jogada em uma 
 métodos do modo manual, de modo que cada ação passa pelas mesmas validações; um teste troca a regra
 de custódia por uma que recusa tudo e confirma que a partida automática para na Fase 2, sem selo.
 
-### 6.4. Bônus: visualização animada das estruturas (seção 18)
+### 6.4. Bônus: heurística A* comparada com BFS e DFS (seção 18)
+
+Como extensão, o solver executa também o **A\***, sem substituir a BFS e a DFS exigidas: o modo
+automático continua jogando a rota da BFS, e as Fases 1 a 4 não mudam. O A* (`BuscaAEstrela`, em
+`core/busca.py`) é mais uma subclasse de `Busca`, com as mesmas regras, o mesmo problema e o mesmo
+cofre. A diferença é a fronteira: uma **fila de prioridade** própria (heap mínimo,
+`core/fila_prioridade.py`) que entrega sempre a situação de menor nota **f = g + h**, em que g são os
+créditos já gastos e h é a estimativa do mínimo que falta.
+
+A heurística (`ProblemaDoMapa.estimativa`) mede canais no grafo, calculados uma vez por BFS própria:
+sem pistas pendentes, é a distância até o Centro de Validação; com laudos exigidos ainda não
+coletados, é o maior valor de "ir até o laudo e dele até o destino". O caminho real precisa fazer
+essas passagens com mais restrições (créditos e portas), então nunca é mais curto: a estimativa é
+**admissível** e a rota do A* é a mínima. Os testes conferem isso diretamente, comparando a
+estimativa com o custo real de cada estado alcançável em seis cenários.
+
+Um detalhe permitiu manter o controle de visitados das outras buscas, que registra o estado no cofre
+ao descobri-lo: no jogo, os créditos fazem parte do estado, então cada estado só pode ser alcançado
+com um único custo (créditos iniciais − créditos restantes). Não existe "o mesmo estado por um
+caminho mais barato", caso que obrigaria o A* a registrar só ao expandir.
+
+O A* aparece na tabela do solver (relatório da Fase 5 e Resolver), na fala da ÍRIS e na busca passo a
+passo, que mostra a fila de prioridade com a nota de cada situação (por exemplo,
+`H ∅ · 8cr · f = 2 + 6 = 8`). Resultados na seção 8.
+
+### 6.5. Bônus: visualização animada das estruturas (seção 18)
 
 Dos itens de extensão da seção 18, foi implementada a **visualização animada da fila, da pilha, da
 lista ligada, da AVL e da árvore de busca**. Ela fica dentro das próprias fases, no mesmo modelo da
@@ -255,7 +281,7 @@ destaque e animado (só com CSS; com "reduzir movimento" ativado no sistema, sem
 |---|---|---|
 | Fases 2 e 5 (triagem) | Fila, pilha e listas duplamente ligadas (custódia e quarentena) | A evidência que saiu encolhe no lugar de onde saiu e as outras andam uma posição; a que chegou surge em destaque. As listas mostram cabeça, cauda, os ponteiros ⇄ e ∅ nas pontas. Uma linha mostra a operação feita nas estruturas, por exemplo `fila.dequeue() → pilha.push(E1)`; no Desfazer, `historico.pop() → …`. |
 | Fase 4 | Árvore AVL e fila da BFS | A AVL é redesenhada a cada passo, com os nós novos surgindo e as rotações marcadas. A fila mostra a situação que saiu da frente e as que entraram no fim. |
-| Fase 5 (relatório) e Resolver | Árvore de busca, fila da BFS e pilha da recursão da DFS | "Próximo passo", "+10 passos", "Executar tudo" e "Recomeçar", com BFS ou DFS. A árvore cresce nó a nó, com a situação expandida, as novas e as que esperam na fronteira em destaque e, no último passo, o caminho da solução. Ao lado, a fila ou a pilha, com o que entrou e o que saiu. Na DFS, as chamadas que terminam (backtracking) saem da pilha. |
+| Fase 5 (relatório) e Resolver | Árvore de busca, fila da BFS, pilha da recursão da DFS e fila de prioridade do A* | "Próximo passo", "+10 passos", "Executar tudo" e "Recomeçar", com BFS, DFS ou A*. A árvore cresce nó a nó, com a situação expandida, as novas e as que esperam na fronteira em destaque e, no último passo, o caminho da solução. Ao lado, a fila ou a pilha, com o que entrou e o que saiu. Na DFS, as chamadas que terminam (backtracking) saem da pilha. |
 
 A busca guarda, em cada passo registrado, quantos nós a árvore tinha ao fim dele
 (`PassoDeBusca.descobertos`). Com isso, `BuscaPassoAPasso` recorta qualquer quadro do registro de
@@ -283,13 +309,15 @@ com uma lista de referência em sequências aleatórias de operações e que ver
 AVL (alturas, balanceamento, ordem) em 1 000 inserções aleatórias — capazes de revelar erros que
 nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 
-**Resultado:** 558 testes, todos passando (`uv run pytest`).
+**Resultado:** 608 testes, todos passando (`uv run pytest`).
 
 | Módulo (seção 15) | Casos exigidos | Onde |
 |---|---|---|
 | Registros e vetor | Vazio, um registro, identificadores repetidos, carga válida, seed reproduzível | `test_registro`, `test_gerador`, `test_fase5` (duplicado tratado como divergência) |
 | Ordenação | Já ordenado, inverso, repetidos, chave composta, vazio, um elemento; os três comparados | `test_ordenacao` (parametrizado pelos três algoritmos) |
 | Pilha e fila | Vazia, um elemento, múltiplas operações, consulta, remoção em vazia, FIFO | `test_pilha_fila` |
+| Fila de prioridade (bônus) | Vazia, um elemento, menor sai primeiro, empate na ordem de chegada, 300 operações aleatórias contra ordenação | `test_fila_prioridade` |
+| A* (bônus) | Mesmo custo da BFS explorando menos em seis cenários; heurística nunca acima do custo real de cada estado; rota válida pelas regras | `test_busca`, `test_busca_passo_a_passo` |
 | Lista ligada | Inserção e remoção no início/meio/fim, busca, vazia, inexistente | `test_lista_ligada` |
 | Grafo | Vértice isolado, destino inalcançável, ciclos, caminhos alternativos, vizinhos repetidos | `test_grafo`, `test_busca` |
 | BFS/DFS | Grafo pequeno com ordem de visita conhecida; caminho e estados visitados | `test_busca` |
@@ -322,6 +350,7 @@ Falhas encontradas pelos testes e corrigidas durante o desenvolvimento (exemplos
 | AVL: busca e inserção | O(log n) | Um caminho raiz–folha, altura ≤ 1,44·log₂(n + 2); rotações O(1) |
 | BFS/DFS no grafo explícito | O(V + E) | Cada vértice entra uma vez; cada lista de adjacência é percorrida uma vez |
 | BFS/DFS no espaço de estados | O(S · b · log S) | S estados, até b sucessores por estado (grau ≤ 4), cada um registrado na AVL em O(log S) |
+| A* no espaço de estados | O(S · b · log S) no pior caso | Igual à BFS, com o heap (O(log S)) no lugar da fila; na prática expande só uma fração de S. As distâncias da heurística: uma BFS no grafo por vértice de origem, O(V · (V + E)), calculadas uma vez |
 | Validação de rota | O(k · grau) | k movimentos, cada um verificando o canal na lista de adjacência |
 
 O espaço de estados cresce com as condições: no limite, |V| × 2^(nº de pistas) × (créditos + 1).
@@ -352,6 +381,11 @@ determinísticas para a seed.
   que a BFS (no cenário 1, 48 contra 45), mas suas rotas gastam toda a folga de créditos (por exemplo, A → B → A → B no início). Com
   créditos de sobra, a DFS chega a rotas de 30 travessias onde a BFS encontra 6 — motivo pelo qual
   a Fase 5 dá ao jogador apenas o custo mínimo + 2.
+- **A\* (bônus).** Acha sempre o mesmo custo mínimo da BFS, expandindo de 6 a 8 vezes menos estados
+  (7 contra 45 no cenário 1; 45 contra 330 no cenário 2c) e guardando menos no cofre. A heurística
+  não usa créditos nem portas intermediárias, então é uma estimativa por baixo; ainda assim corta
+  quase todos os desvios, porque mede a distância até o destino passando pelos laudos pendentes. No
+  cenário 2b, o A* e a BFS acham rotas diferentes com o mesmo custo 8.
 - **AVL.** Em todos os cenários a altura medida ficou abaixo do limite teórico 1,44·log₂(n + 2)
   (por exemplo, 414 estados com altura 10, limite 12,5), confirmando o custo logarítmico de busca e
   inserção.
@@ -419,8 +453,8 @@ registrada nesta tabela.
 ### 10.3. Melhorias possíveis
 
 Persistência das partidas; custos variáveis nos canais com um algoritmo de caminho mínimo
-ponderado; mapas e enigmas gerados por seed; outros itens de extensão da seção 18 (heurísticas,
-fila de prioridade, modo cooperativo); hospedagem em um provedor de aplicações Python.
+ponderado (o A* já trabalharia com custos variáveis); mapas e enigmas gerados por seed; outros
+itens de extensão da seção 18 (editor de fases, modo cooperativo); hospedagem em um provedor de aplicações Python.
 
 ### 10.4. Conclusão
 
@@ -429,10 +463,10 @@ navegador, com feedback a cada ação, reinício e conclusão. As estruturas de 
 registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
 cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
 recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
-as mesmas regras do modo manual. Os 558 testes automatizados cobrem os casos mínimos da seção 15 e
+as mesmas regras do modo manual. Os 608 testes automatizados cobrem os casos mínimos da seção 15 e
 todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
 deste relatório. Como bônus (seção 18), as estruturas são visualizadas com animação dentro das
-próprias fases (seção 6.4).
+próprias fases (seção 6.5), e o solver compara BFS e DFS com uma busca heurística A* (seção 6.4).
 
 Mais do que a soma das partes, o projeto mostrou na prática três ideias da disciplina:
 

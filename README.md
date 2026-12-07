@@ -38,7 +38,7 @@ são apenas números de 1 a 5.
 
 No menu superior, **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com os mesmos dados
 e as mesmas regras da sua partida, resolvendo cada fase por busca, e mostra as jogadas, as métricas, a
-comparação BFS × DFS (com a árvore de busca passo a passo) e o relatório final, sem alterar a sua partida; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
+comparação BFS × DFS × A* (com a árvore de busca passo a passo) e o relatório final, sem alterar a sua partida; **Resultados** mede o desempenho das ordenações; **Instruções** resume as
 regras dentro do próprio jogo.
 
 ## Como executar

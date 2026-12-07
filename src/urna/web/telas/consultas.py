@@ -56,7 +56,7 @@ def tela_resolver(partida: PartidaAutomatica | None = None):
                    Span("Jogando… (cerca de 1 segundo)", cls="carregando"),
                    hx_indicator="this"),
         resultado_automatico(partida) if partida else "",
-        H2("Por que BFS e DFS?"),
+        H2("Por que BFS, DFS e A*?"),
         Ul(*[Li(t) for t in POR_QUE_BFS_E_DFS]),
         ativo="resolver",
     )
@@ -77,9 +77,9 @@ def resultado_automatico(partida: PartidaAutomatica):
         P("Cada item é uma ação feita na partida pelos mesmos métodos do modo manual, seguida da "
           "resposta do próprio jogo.", cls="apagado"),
         *[jogadas_da_fase(f) for f in partida.fases],
-        H2("BFS × DFS em dois cenários"),
+        H2("BFS × DFS × A* em dois cenários"),
         P("O mapa da Fase 3 (8 sistemas) e o da Fase 5 (12 sistemas, com laudos exigidos) têm tamanho e "
-          "dificuldade diferentes. Nas duas fases joguei a rota da BFS, que é a mais curta.", cls="apagado"),
+          "dificuldade diferentes. Nas duas fases joguei a rota da BFS, que é a mais curta; o A* entra só na comparação.", cls="apagado"),
         *[comparacao_no_mapa(c) for c in partida.comparacoes],
         relatorio(relatorio_final, partida.jogo.fase5.selo, com_busca=False) if relatorio_final else "",
     )

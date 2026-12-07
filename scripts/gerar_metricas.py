@@ -14,7 +14,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from urna.core.busca import BuscaEmLargura, BuscaEmProfundidade, ProblemaDoMapa
+from urna.core.busca import BuscaAEstrela, BuscaEmLargura, BuscaEmProfundidade, ProblemaDoMapa
 from urna.core.gerador import GeradorDeLotes
 from urna.core.medicao import MedidorDeDesempenho
 from urna.core.ordenacao import ORDENADORES, chave_por_campos
@@ -72,7 +72,7 @@ def buscas() -> str:
     linhas = []
     for cenario, rotulo in zip(cenarios(), ["1", "2a", "2b", "2c"]):
         total = espaco_de_estados(cenario)
-        for busca in (BuscaEmLargura(), BuscaEmProfundidade()):
+        for busca in (BuscaEmLargura(), BuscaEmProfundidade(), BuscaAEstrela()):
             execucoes = [busca.executar(cenario.problema()) for _ in range(REPETICOES_BUSCA)]
             r = execucoes[0]
             tempo = sum(e.tempo_ms for e in execucoes) / len(execucoes)
@@ -121,12 +121,13 @@ Previsão: n(n−1)/2 comparações no Bubble (pior caso); n·log₂n nos demais
 ## 2. Ordenação — efeito da entrada (n = 2000)
 
 {ordenacao_por_entrada(seed)}
-## 3. Buscas — BFS × DFS por cenário
+## 3. Buscas — BFS × DFS × A* por cenário
 
 Cenário 1: mapa da Fase 3. Cenários 2a/2b/2c: mapa da Fase 5 exigindo 1, 2 e 4 laudos
 (créditos = custo mínimo + 2). "Estados alcançáveis" conta todo o espaço de estados com esses
 créditos; "expandidos" é quantos a busca examinou até parar; o limite da altura AVL é
-1,44·log₂(n + 2).
+1,44·log₂(n + 2). O A* (bônus) usa a estimativa de canais até o destino passando pelos laudos
+pendentes; a máx. fronteira dele é o tamanho da fila de prioridade.
 
 {buscas()}
 ## 4. Fase 4 — efeito da chave de estado (BFS no mapa da Fase 3)

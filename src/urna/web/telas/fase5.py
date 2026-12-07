@@ -165,7 +165,9 @@ def relatorio(r: Relatorio, selo: bool, com_busca: bool = True):
                [(" → ".join(r.caminho), r.creditos_gastos, ", ".join(nome_da_pista(p) for p in r.laudos))]),
         H3("5. Solver (mesmo cenário, mesmas regras)"),
         iris(f"A rota percorrida custou {r.creditos_gastos} créditos. Minha BFS encontrou uma de {bfs.custo}, "
-             f"e a DFS uma de {r.solver.dfs.custo}."),
+             f"e a DFS uma de {r.solver.dfs.custo}.",
+             f"O A*, guiado por uma estimativa do que falta, achou uma de {r.solver.aestrela.custo} explorando "
+             f"{r.solver.aestrela.estados_explorados} situações, contra {bfs.estados_explorados} da BFS."),
         tabela_solver(r.solver),
         visualizador_de_busca(r.solver.cenario) if com_busca else "",
         H3("6. Veredito"),

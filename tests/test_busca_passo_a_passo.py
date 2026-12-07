@@ -8,7 +8,7 @@ from urna.game.solver import Cenario, Solver
 CENARIOS = [(), (1,), (1, 3, 4)]
 
 
-@pytest.fixture(params=[(s, a) for s in CENARIOS for a in ("bfs", "dfs")], ids=str)
+@pytest.fixture(params=[(s, a) for s in CENARIOS for a in ("bfs", "dfs", "aestrela")], ids=str)
 def busca(request):
     secoes, algoritmo = request.param
     return BuscaPassoAPasso(Cenario.pelas_secoes(secoes), algoritmo)
@@ -53,6 +53,15 @@ def test_fronteira_da_bfs_e_a_fila_e_da_dfs_e_o_caminho_ate_o_atual(busca):
             assert set(q.fronteira) <= na_arvore and q.atual.estado not in q.fronteira
 
 
+def test_fronteira_do_a_estrela_sai_em_ordem_de_nota():
+    busca = BuscaPassoAPasso(Cenario.pelas_secoes((1, 4)), "aestrela")
+    for k in range(1, busca.total + 1):
+        notas = [sum(busca.nota(e)) for e in busca.quadro(k).fronteira]
+        assert notas == sorted(notas)
+    g, h = busca.nota(busca.cenario.inicial)
+    assert g == 0 and 0 < h <= busca.resultado.custo  # estimativa inicial: informativa, sem exagerar
+
+
 def test_passo_fora_do_intervalo_e_limitado(busca):
     assert busca.quadro(-3).passo == 0
     assert busca.quadro(busca.total + 10).passo == busca.total
@@ -61,7 +70,7 @@ def test_passo_fora_do_intervalo_e_limitado(busca):
 def test_resultado_igual_ao_do_solver():
     cenario = Cenario.pelas_secoes((1, 4))
     solver = Solver().resolver(cenario)
-    for algoritmo, esperado in (("bfs", solver.bfs), ("dfs", solver.dfs)):
+    for algoritmo, esperado in (("bfs", solver.bfs), ("dfs", solver.dfs), ("aestrela", solver.aestrela)):
         r = BuscaPassoAPasso(cenario, algoritmo).resultado
         assert (r.caminho, r.ordem_visita) == (esperado.caminho, esperado.ordem_visita)
 
