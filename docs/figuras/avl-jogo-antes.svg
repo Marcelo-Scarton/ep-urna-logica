@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 129 162" height="162" width="129" role="img" aria-label="Cofre antes da rotação"><style>
+.ligacao { stroke: #c4ccd7; stroke-width: 1.5; }
+.ligacao.caminho { stroke: #1d4e89; stroke-width: 3; }
+.no-avl rect { fill: #ffffff; stroke: #b8c2cf; stroke-width: 1.5; }
+.rotulo { fill: #1b2430; font-family: Menlo, Consolas, monospace; font-size: 11px; font-weight: 600;
+          text-anchor: middle; dominant-baseline: central; }
+.balanco { fill: #5b6675; font-family: Menlo, Consolas, monospace; font-size: 8.5px; text-anchor: middle; }
+.no-avl.rotacao rect { fill: #fff6e0; stroke: #e0a93b; stroke-width: 3; }
+.no-avl.caminho rect { fill: #e8f0fa; stroke: #1d4e89; stroke-width: 2.5; }
+</style><line x1="29.55" y1="23.0" x2="64.65" y2="75.0" class="ligacao"></line><line x1="64.65" y1="75.0" x2="99.75" y2="127.0" class="ligacao"></line><g class="no-avl rotacao"><title>chave (A, {}, 6) · altura 3 · FB -2</title><rect width="28.1" height="22" x="15.5" y="12.0" rx="4"></rect><text x="29.55" y="23.0" class="rotulo">A∅6</text><text x="29.55" y="44.0" class="balanco">h3 -2</text></g><g class="no-avl"><title>chave (B, {}, 5) · altura 2 · FB -1</title><rect width="28.1" height="22" x="50.60000000000001" y="64.0" rx="4"></rect><text x="64.65" y="75.0" class="rotulo">B∅5</text><text x="64.65" y="96.0" class="balanco">h2 -1</text></g><g class="no-avl"><title>chave (C, {}, 5) · altura 1 · FB +0</title><rect width="28.1" height="22" x="85.7" y="116.0" rx="4"></rect><text x="99.75" y="127.0" class="rotulo">C∅5</text><text x="99.75" y="148.0" class="balanco">h1 +0</text></g></svg>

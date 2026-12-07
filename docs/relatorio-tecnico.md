@@ -3,7 +3,7 @@
 **Relatório técnico** — Exercício Programa de Estruturas de Dados e Análise de Algoritmos
 Mestrado Profissional em Computação Aplicada — IPT
 
-Autor: Marcelo Euzebio Scarton · Data: 05/12/2026
+Autor: Marcelo Euzebio Scarton · Data: 05/12/2026 (revisto em 07/12/2026)
 
 > Verídia, seus locais, registros, códigos e opções são inteiramente fictícios. O jogo não
 > representa nenhuma eleição, pessoa, partido ou resultado real.
@@ -27,11 +27,13 @@ Cada fase é um enigma que só se resolve com uma estrutura de dados ou um algor
 | 2 — A Central de Triagem | Montar a lista de custódia pelas regras de assinatura e horário | Fila, pilha e lista ligada; desfazer | Custódia |
 | 3 — O Mapa das Seções | Chegar ao Centro de Validação com as pistas exigidas e os créditos disponíveis | Grafo, estados, DFS recursiva (impasse) | Rota |
 | 4 — O Cofre dos Estados | Montar a chave de estado que não confunde situações diferentes | Árvore AVL, chave canônica, BFS | Memória |
-| 5 — A Auditoria Final | Integrar tudo: lote → conferência → triagem → rota → solver → relatório | Todas as anteriores; BFS × DFS | Verificação |
+| 5 — A Auditoria Final | Integrar tudo: lote → conferência → triagem → rota → solver → relatório | Todas as anteriores; BFS × DFS × A* | Verificação |
 
 Além da campanha, o menu **Resolver** é o modo automático: a ÍRIS joga as cinco fases sozinha, com
 os mesmos dados da partida, resolvendo cada uma por busca, e mostra as jogadas, as métricas, as árvores de
-busca e a comparação BFS × DFS nos mapas das Fases 3 e 5.
+busca e a comparação BFS × DFS × A* nos mapas das Fases 3 e 5. O menu **Editor** (bônus) monta mapas
+novos, verificados pelo mesmo solver, sem alterar a campanha. O jogo pode ser jogado em
+https://ep-urna-logica.onrender.com; as capturas da seção 2.3 foram feitas nesse endereço.
 
 ## 2. História, fases, regras e condições de vitória
 
@@ -64,12 +66,18 @@ algoritmos **estáveis**; com o Quick Sort a ordem anterior se perde, e a ÍRIS 
 O gerador garante os casos que tornam o enigma observável (mesmo horário em zonas diferentes; mesma
 zona e seção). *Vitória:* V1 e V2 verdadeiras.
 
+![Fase 1: três passadas com Merge Sort (horário, seção, zona); o lote é aceito e o selo é conquistado.](figuras/telas/fase1.png)
+*Fase 1: três passadas com Merge Sort (horário, seção, zona); o lote é aceito e o selo é conquistado.*
+
 **Fase 2.** Evidências E1–E6 (horário do lacre e assinatura) chegam numa **fila**. Regras:
 **R1** — só assinaturas válidas entram na custódia; inválidas vão para a quarentena; **R2** — a
 custódia segue a ordem do horário. A sequência E2 → E4 → E1 → E6 não está no código: decorre de R1
 e R2. Evidências que chegam antes da vez esperam numa **pilha**. O jogo detecta **impasses**:
 uma válida com horário anterior ao fim da custódia, ou uma válida sob outra válida de horário
 posterior na pilha. *Vitória:* fila e pilha vazias e custódia com todas as válidas.
+
+![Fase 2: a E1 saiu do topo da pilha para o fim da custódia (lista duplamente ligada, com cabeça, cauda e ⇄); a operação aparece em notação de código.](figuras/telas/fase2.png)
+*Fase 2: a E1 saiu do topo da pilha para o fim da custódia (lista duplamente ligada, com cabeça, cauda e ⇄); a operação aparece em notação de código.*
 
 **Fase 3.** Mapa de 8 sistemas e 10 canais (grafo não dirigido). O Centro de Validação (F) exige a
 credencial de autenticação, que está na Unidade Leste (D), um beco sem saída; o Arquivo Oeste (G)
@@ -78,6 +86,9 @@ coletadas. O jogador tem 6 créditos. Cada movimento passa por **M1** (existe ca
 liberada) e **M3** (créditos suficientes). Rotas válidas: leste (5 créditos) e oeste (6). Após cada
 movimento, uma **DFS recursiva** verifica se ainda existe rota; se não, o jogo avisa o impasse.
 *Vitória:* entrar em F.
+
+![Fase 3: depois de buscar a credencial em D, o jogador está em H com 2 créditos; a porta de F já aparece liberada (✓).](figuras/telas/fase3.png)
+*Fase 3: depois de buscar a credencial em D, o jogador está em H com 2 créditos; a porta de F já aparece liberada (✓).*
 
 **Fase 4.** A ÍRIS explora o mapa da Fase 3 com **BFS** e guarda cada estado num cofre — uma
 **árvore AVL** — pela chave que o jogador monta (posição, pistas, créditos, portas). Se a chave já
@@ -90,6 +101,9 @@ que cada uma receberia, avisando quando a chave as confunde. A exploração pode
 passo, com a árvore AVL redesenhada a cada passo. *Vitória:* rota
 encontrada com zero colisões e duas consultas ao cofre (um estado visitado e um nunca visitado).
 
+![Fase 4 com a chave só de posição: no passo 7 o cofre tem 7 nós e já registrou 10 colisões (em vermelho, situações diferentes com a mesma chave); a rota não é encontrada.](figuras/telas/fase4.png)
+*Fase 4 com a chave só de posição: no passo 7 o cofre tem 7 nós e já registrou 10 colisões (em vermelho, situações diferentes com a mesma chave); a rota não é encontrada.*
+
 **Fase 5.** Pipeline: (1) o jogador escolhe o lote de uma zona, vendo antes o tamanho do desafio
 (laudos a coletar e rota mínima de cada lote); o lote de 10 registros traz 3 opções
 inexistentes e 1 identificador duplicado (uma cópia reenviada pela falha); (2) organiza o lote como
@@ -99,6 +113,9 @@ assinatura inválida, o código corrompido é autêntico — e a triagem segue a
 sistemas e 16 canais, com créditos = custo mínimo (calculado por BFS) + 2; (5) o solver executa BFS
 e DFS no mesmo cenário; (6) o relatório refaz do zero as verificações **C1–C6** e emite o veredito.
 *Vitória:* "Trilha consistente".
+
+![Fase 5: no relatório final, a busca passo a passo do A* (passo 10 de 15), com a fila de prioridade ordenada pela nota f = g + h e a árvore de busca crescendo.](figuras/telas/fase5-busca.png)
+*Fase 5: no relatório final, a busca passo a passo do A\* (passo 10 de 15), com a fila de prioridade ordenada pela nota f = g + h e a árvore de busca crescendo.*
 
 ## 3. Modelagem dos dados, do grafo e dos estados
 
@@ -187,6 +204,8 @@ Decisões relevantes:
 - **Desfazer da fila** (Fase 2): a fila não permite inserir na frente; para devolver uma evidência,
   ela é reconstruída com a evidência primeiro — O(n), com n ≤ 10.
 
+<!-- incluir: docs/06-evidencia-avl.md -->
+
 ## 6. Implementação e comparação dos algoritmos
 
 ### 6.1. Ordenação
@@ -222,8 +241,8 @@ sucessores e chave), o que permitiu testar primeiro num grafo pequeno e depois n
 - **Controle de visitados**: o cofre AVL, nas duas buscas. Cada estado é registrado ao ser
   descoberto, de modo que nenhum estado é expandido duas vezes.
 - **Árvore de busca** (seção 9.2): cada nó guarda o estado, o pai e a ação; o caminho é
-  reconstruído seguindo os pais. A interface mostra a árvore com nós expansíveis e a solução em
-  destaque.
+  reconstruído seguindo os pais. A interface mostra a árvore crescendo passo a passo, com a
+  fronteira e, no fim, a solução em destaque (seção 6.5).
 
 **Por que DFS para o impasse e BFS para a ÍRIS?** O impasse pergunta apenas "ainda existe alguma
 rota?": a DFS pode parar na primeira e guarda só o caminho atual; mostrar a rota mais curta
@@ -316,6 +335,9 @@ abrem quais portas. Ele fica fora da campanha: a partida, as cinco fases e o Res
 
 O editor é guardado por sessão, em memória, separado da partida (`RepositorioDeEditores`).
 
+![Editor de mapas: o modelo da Fase 3 verificado (rota mínima de 5 com 6 créditos), com sistemas, canais e créditos editáveis ao lado.](figuras/telas/editor.png)
+*Editor de mapas: o modelo da Fase 3 verificado (rota mínima de 5 com 6 créditos), com sistemas, canais e créditos editáveis ao lado.*
+
 ## 7. Estratégia e resultados dos testes
 
 **Estratégia.** Testes automatizados com pytest, em três níveis: (1) **unidade**, para cada
@@ -326,7 +348,7 @@ com uma lista de referência em sequências aleatórias de operações e que ver
 AVL (alturas, balanceamento, ordem) em 1 000 inserções aleatórias — capazes de revelar erros que
 nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 
-**Resultado:** 643 testes, todos passando (`uv run pytest`).
+**Resultado:** 644 testes, todos passando (`uv run pytest`).
 
 | Módulo (seção 15) | Casos exigidos | Onde |
 |---|---|---|
@@ -341,7 +363,7 @@ nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 | BFS/DFS | Grafo pequeno com ordem de visita conhecida; caminho e estados visitados | `test_busca` |
 | Estados e AVL | Mesma posição com pistas diferentes, chave duplicada, busca existente/inexistente, rotações | `test_estado`, `test_avl`, `test_cofre` |
 | Regras do jogo | Jogada válida e inválida, porta bloqueada, pista coletada, energia insuficiente, reinício, conclusão | `test_fase1`…`test_fase5`, `test_jogo` |
-| Integração | Jogar manualmente e resolver a mesma fase com o solver, respeitando as mesmas regras | `test_integracao`, `test_web` |
+| Integração | Jogar manualmente e resolver a mesma fase com o solver, respeitando as mesmas regras; as jogadas do roteiro de demonstração do README conquistam os cinco selos | `test_integracao`, `test_web` |
 
 Falhas encontradas pelos testes e corrigidas durante o desenvolvimento (exemplos):
 
@@ -481,7 +503,7 @@ navegador, com feedback a cada ação, reinício e conclusão. As estruturas de 
 registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
 cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
 recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
-as mesmas regras do modo manual. Os 643 testes automatizados cobrem os casos mínimos da seção 15 e
+as mesmas regras do modo manual. Os 644 testes automatizados cobrem os casos mínimos da seção 15 e
 todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
 deste relatório. Como bônus (seção 18), as estruturas são visualizadas com animação dentro das
 próprias fases (seção 6.5), o solver compara BFS e DFS com uma busca heurística A* (seção 6.4), e um
