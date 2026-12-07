@@ -64,7 +64,10 @@ e reinício; a narrativa deve ajudar a entender as regras.
   busca é destacado na árvore. Um quadro "Objetivo da fase" marca as duas exigências do selo.
 - **Fase 5**: escolha do lote por cartões (registros com alerta, laudos a coletar, rota mínima e
   nível de desafio); trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
-  relatório tem as seis seções, a tabela BFS × DFS × A*, a busca passo a passo e o veredito C1–C6.
+  relatório tem as seis seções, a tabela BFS × DFS × A*, a busca passo a passo e o veredito C1–C6
+  (divergências escritas por extenso, como "1 identificador duplicado"). Com o último selo, um quadro
+  "E agora?" leva a Resultados, Resolver, Editor e Nova partida, e o botão do Início passa a ser
+  "Ver o relatório final".
 - **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS, DFS ou A* (fila de prioridade com a
   nota f = g + h de cada situação); "Próximo passo", "+10
   passos", "Executar tudo" e "Recomeçar"; a árvore de busca cresce a cada passo (expandida, novas,
@@ -77,7 +80,8 @@ e reinício; a narrativa deve ajudar a entender as regras.
   a resposta do jogo), a comparação BFS × DFS × A* nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
   relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
-- **Instruções**: objetivo, resumo de cada fase e regras gerais.
+- **Instruções**: objetivo, resumo de cada fase, regras gerais (incluindo Desfazer, recusas e impasse) e
+  o que fazem os outros menus (Resultados, Resolver e Editor).
 
 **Conteúdo recolhido.** Tabelas longas e árvores ficam em um componente expansível único
 (`expansivel`): cabeçalho com borda, seta, um resumo do que há dentro (por exemplo, "45 estados

@@ -198,12 +198,23 @@ def get():
         H2("Regras gerais"),
         Ul(
             Li("As fases são liberadas em sequência, sem volta: só se avança com o selo da fase atual."),
-            Li("\"Reiniciar fase\" recomeça só a fase atual e remove o selo dela."),
+            Li("\"Reiniciar fase\" recomeça só a fase atual e remove o selo dela. Nas Fases 2 e 3 (e no mapa "
+               "da Fase 5), \"Desfazer\" volta uma ação de cada vez."),
+            Li("Uma ação inválida nunca estraga a partida: é recusada, com a explicação da regra. Se não houver "
+               "mais saída (impasse), a ÍRIS avisa: use Desfazer ou Reiniciar fase."),
             Li("\"Nova partida\", na tela Início, descarta a partida atual e recomeça na Fase 1, sem selos "
                "(o jogo pede confirmação)."),
-            Li("\"Resolver\" é o modo automático: a ÍRIS joga as cinco fases sozinha, com os mesmos "
-               "dados e as mesmas regras, sem alterar a sua partida."),
             Li("Todos os nomes, registros e resultados são fictícios. O jogo não favorece nenhuma opção."),
+        ),
+        H2("Outros menus"),
+        Ul(
+            Li(Span("Resultados: ", cls="ok"), "os selos da sua partida, o relatório da Fase 5 e a medição do "
+               "desempenho das ordenações (Bubble, Merge e Quick Sort) em lotes maiores."),
+            Li(Span("Resolver: ", cls="ok"), "a ÍRIS joga as cinco fases sozinha, por busca, e mostra as jogadas, "
+               "as métricas e a comparação BFS × DFS × A*, com a árvore de busca passo a passo."),
+            Li(Span("Editor: ", cls="ok"), "monte um mapa novo (sistemas, canais, pistas, portas e créditos); o "
+               "solver diz se ele tem solução, e você pode percorrê-lo numa área de testes e salvá-lo em JSON. "
+               "O editor não altera a partida."),
         ),
         ativo="instrucoes",
     )

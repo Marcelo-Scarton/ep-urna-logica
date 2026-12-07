@@ -6,9 +6,11 @@ import re
 import pytest
 from starlette.testclient import TestClient
 
-from urna.game.solver import Solver
+from urna.game.navegacao import NavegacaoNoMapa
+from urna.game.solver import Cenario, Solver
 from urna.game.triagem import RegrasDeCustodia
 from urna.web.app import app
+from urna.web.mapa_svg import ESPACO_X, LARGURA_LETRA, MARGEM, desenhar_mapa
 from urna.web.paineis import normalizar_criterios
 from urna.web.sessao import jogos
 
@@ -160,6 +162,11 @@ def test_campanha_completa_pelo_navegador(cliente):
     assert "Trilha consistente" in texto
     assert "Selo da Verificação conquistado" in texto and "Cofre de Verificação está aberto" in texto
     assert jogo_recente().cofre_aberto
+    # fim da campanha: próximos passos, motivos em palavras e o Início leva ao relatório
+    assert "E agora?" in texto and 'href="/resultados"' in texto and 'href="/editor"' in texto
+    assert "opções inexistentes" in texto and "OPCAO_INEXISTENTE" not in texto.split("Relatório de consistência")[1]
+    inicio = cliente.get("/").text
+    assert "Ver o relatório final" in inicio and "Continuar partida" not in inicio
 
 
 # --- Resolver e Resultados ---------------------------------------------------------------------------
@@ -335,6 +342,28 @@ def test_triagem_destaca_a_movimentacao_e_a_operacao(cliente):
     cliente.post("/fase2/acao", data={"acao": "guardar_na_pilha"})
     texto = cliente.post("/fase2/acao", data={"acao": "aceitar_da_fila"}).text
     assert "custódia.inserir_fim(E2)" in texto and "cabeça / cauda" in texto
+    # a pilha esvazia: o fantasma da E1 encolhe e a pilha já se mostra vazia
+    cliente.post("/fase2/acao", data={"acao": "quarentena_da_fila"})
+    cliente.post("/fase2/acao", data={"acao": "aceitar_da_fila"})
+    texto = cliente.post("/fase2/acao", data={"acao": "aceitar_da_pilha"}).text
+    pilha = texto.split("Pilha temporária")[1].split("Lista de custódia")[0]
+    assert "saindo" in pilha and "vazia" in pilha
+
+
+def test_instrucoes_explicam_desfazer_e_os_outros_menus(cliente):
+    texto = cliente.get("/instrucoes").text
+    for trecho in ("Desfazer", "impasse", "Resultados:", "Resolver:", "Editor:"):
+        assert trecho in texto
+
+
+def test_mapa_alarga_para_o_rotulo_da_porta_nao_ser_cortado():
+    """F fica na borda direita; com três laudos, o rótulo da porta é mais largo que a margem."""
+    cenario = Cenario.mapa_da_fase5([1, 3, 4])
+    svg = desenhar_mapa(NavegacaoNoMapa(cenario.grafo, cenario.inicial, cenario.destino), "", True).__html__()
+    inicio, _, largura, _ = map(float, re.search(r'viewbox="([^"]+)"', svg)[1].split())
+    rotulo = "🔒 laudo S1, laudo S3, laudo S4"
+    x_de_f = MARGEM + 4 * ESPACO_X
+    assert inicio + largura >= x_de_f + len(rotulo) * LARGURA_LETRA / 2
 
 
 def test_busca_passo_a_passo_por_htmx(cliente):

@@ -34,9 +34,9 @@ from urna.game.solver import ComparacaoSolver
 from urna.game.triagem import Destino, JogadaTriagem, Origem, Triagem
 from urna.web.componentes import (
     acao,
-    formatar_pistas,
     formulario,
     mensagem,
+    nome_da_pista,
     resultado,
 )
 from urna.web.mapa_svg import desenhar_mapa
@@ -236,6 +236,8 @@ def estrutura_animada(lugar: str, evidencias: list[Evidencia], efeito: EfeitoDaJ
         itens.insert(0 if linear else len(itens), fantasma)
     if not evidencias and saida is None:
         return Span("vazia", cls="vazio")
+    if not evidencias:  # o último item acabou de sair: a estrutura ficou vazia
+        itens.append(Span("vazia", cls="vazio"))
     if lugar == "pilha":
         return Div(*itens, cls="estrutura animada pilha")
     if lugar == "fila":
@@ -335,7 +337,7 @@ def painel_mapa(navegacao: NavegacaoNoMapa, url_mover: str, url_desfazer: str, m
                     ("Componente", "Valor"),
                     [
                         ("Posição", f"{estado.posicao} — {grafo.vertice(estado.posicao).nome}"),
-                        ("Pistas", formatar_pistas(estado.pistas)),
+                        ("Pistas", ", ".join(nome_da_pista(p) for p in sorted(estado.pistas)) or "nenhuma"),
                         ("Portas liberadas", portas),
                         ("Créditos", f"{estado.creditos} restantes ({navegacao.creditos_gastos} gastos)"),
                     ],

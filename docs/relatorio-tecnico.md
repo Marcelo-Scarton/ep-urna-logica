@@ -348,7 +348,7 @@ com uma lista de referência em sequências aleatórias de operações e que ver
 AVL (alturas, balanceamento, ordem) em 1 000 inserções aleatórias — capazes de revelar erros que
 nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 
-**Resultado:** 644 testes, todos passando (`uv run pytest`).
+**Resultado:** 646 testes, todos passando (`uv run pytest`).
 
 | Módulo (seção 15) | Casos exigidos | Onde |
 |---|---|---|
@@ -503,7 +503,7 @@ navegador, com feedback a cada ação, reinício e conclusão. As estruturas de 
 registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
 cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
 recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
-as mesmas regras do modo manual. Os 644 testes automatizados cobrem os casos mínimos da seção 15 e
+as mesmas regras do modo manual. Os 646 testes automatizados cobrem os casos mínimos da seção 15 e
 todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
 deste relatório. Como bônus (seção 18), as estruturas são visualizadas com animação dentro das
 próprias fases (seção 6.5), o solver compara BFS e DFS com uma busca heurística A* (seção 6.4), e um
