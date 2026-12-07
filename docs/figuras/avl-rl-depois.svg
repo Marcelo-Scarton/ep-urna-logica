@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 110" height="110" width="92" role="img" aria-label="Depois da rotação dupla direita-esquerda (RL)"><style>
+.ligacao { stroke: #c4ccd7; stroke-width: 1.5; }
+.ligacao.caminho { stroke: #1d4e89; stroke-width: 3; }
+.no-avl rect { fill: #ffffff; stroke: #b8c2cf; stroke-width: 1.5; }
+.rotulo { fill: #1b2430; font-family: Menlo, Consolas, monospace; font-size: 11px; font-weight: 600;
+          text-anchor: middle; dominant-baseline: central; }
+.balanco { fill: #5b6675; font-family: Menlo, Consolas, monospace; font-size: 8.5px; text-anchor: middle; }
+.no-avl.rotacao rect { fill: #fff6e0; stroke: #e0a93b; stroke-width: 3; }
+.no-avl.caminho rect { fill: #e8f0fa; stroke: #1d4e89; stroke-width: 2.5; }
+</style><line x1="46.0" y1="23.0" x2="29.0" y2="75.0" class="ligacao"></line><line x1="46.0" y1="23.0" x2="63.0" y2="75.0" class="ligacao"></line><g class="no-avl"><title>chave (20) · altura 2 · FB +0</title><rect width="21.4" height="22" x="35.3" y="12.0" rx="4"></rect><text x="46.0" y="23.0" class="rotulo">20</text><text x="46.0" y="44.0" class="balanco">h2 +0</text></g><g class="no-avl rotacao"><title>chave (10) · altura 1 · FB +0</title><rect width="21.4" height="22" x="18.3" y="64.0" rx="4"></rect><text x="29.0" y="75.0" class="rotulo">10</text><text x="29.0" y="96.0" class="balanco">h1 +0</text></g><g class="no-avl"><title>chave (30) · altura 1 · FB +0</title><rect width="21.4" height="22" x="52.3" y="64.0" rx="4"></rect><text x="63.0" y="75.0" class="rotulo">30</text><text x="63.0" y="96.0" class="balanco">h1 +0</text></g></svg>

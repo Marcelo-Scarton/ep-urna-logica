@@ -19,6 +19,7 @@ from urna.game.navegacao import NavegacaoNoMapa
 from urna.web.componentes import ALVO, nome_da_pista
 
 ESPACO_X, ESPACO_Y, MARGEM, RAIO = 160, 120, 70, 22
+LARGURA_LETRA, FOLGA_LATERAL = 6.6, 8  # rótulos de 11,5 px; folga entre o texto e a borda do mapa
 
 POSICOES_FASE3 = {
     "A": (0, 0), "B": (1, 0), "H": (2, 0), "F": (3, 0),
@@ -88,7 +89,7 @@ def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bo
                 classe = "canal percorrido" if frozenset((vertice.id, vizinho)) in percorridos else "canal"
                 canais.append(Line(x1=x1, y1=y1, x2=x2, y2=y2, cls=classe))
 
-    sistemas = []
+    sistemas, esquerda, direita = [], 0.0, float(largura)
     for vertice in grafo.vertices():
         x, y = pixel[vertice.id]
         classes = ["sistema"]
@@ -98,6 +99,7 @@ def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bo
             classes.append("vizinho")
         if vertice.id in visitados:
             classes.append("visitado")
+        rotulos = [vertice.nome]
         partes = [
             Circle(cx=x, cy=y, r=RAIO),
             Text(vertice.id, x=x, y=y, cls="sigla"),
@@ -106,10 +108,11 @@ def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bo
         if vertice.exige:
             liberada = vertice.exige <= navegacao.estado.pistas
             exige = ", ".join(nome_da_pista(p) for p in sorted(vertice.exige))
-            partes.append(Text(("✓ " if liberada else "🔒 ") + exige, x=x, y=y - RAIO - 8,
-                               cls="porta liberada" if liberada else "porta"))
+            rotulos.append(("✓ " if liberada else "🔒 ") + exige)
+            partes.append(Text(rotulos[-1], x=x, y=y - RAIO - 8, cls="porta liberada" if liberada else "porta"))
         elif mostrar_pistas and vertice.pista:
-            partes.append(Text(nome_da_pista(vertice.pista), x=x, y=y - RAIO - 8, cls="porta liberada"))
+            rotulos.append(nome_da_pista(vertice.pista))
+            partes.append(Text(rotulos[-1], x=x, y=y - RAIO - 8, cls="porta liberada"))
         atributos = {}
         if vertice.id in vizinhos:
             atributos = {
@@ -118,6 +121,10 @@ def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bo
             }
             partes.insert(0, NotStr(f"<title>Mover para {vertice.nome}</title>"))
         sistemas.append(G(*partes, cls=" ".join(classes), **atributos))
+        # rótulos centralizados no sistema: a borda do mapa cresce para nenhum ficar cortado
+        meio = max(len(r) for r in rotulos) * LARGURA_LETRA / 2
+        esquerda, direita = min(esquerda, x - meio - FOLGA_LATERAL), max(direita, x + meio + FOLGA_LATERAL)
 
-    return Svg(*canais, *sistemas, viewBox=f"0 0 {largura} {altura}", cls="mapa", role="img",
+    caixa = f"{round(esquerda)} 0 {round(direita - esquerda)} {altura}"
+    return Svg(*canais, *sistemas, viewBox=caixa, cls="mapa", role="img",
                aria_label="Mapa da rede de auditoria")

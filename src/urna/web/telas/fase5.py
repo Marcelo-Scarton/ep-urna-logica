@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from fasthtml.common import H2, H3, APIRouter, B, Button, Div, Input, Li, P, Span, Ul
+from fasthtml.common import H2, H3, A, APIRouter, B, Button, Div, Input, Li, P, Span, Ul
 
-from urna.core.registro import Status
+from urna.core.registro import Motivo, Status
 from urna.core.resultado import ResultadoAcao
 from urna.game.organizacao import JogadaOrdenacao
 from urna.game.fase5 import Etapa, Fase5, Relatorio, ResumoDoLote
@@ -27,6 +27,11 @@ from urna.web.telas.busca import visualizador_de_busca
 from urna.web.sessao import com_fase
 
 rotas = APIRouter()
+
+NOME_DO_MOTIVO = {  # (singular, plural)
+    Motivo.ID_DUPLICADO: ("identificador duplicado", "identificadores duplicados"),
+    Motivo.OPCAO_INEXISTENTE: ("opção inexistente", "opções inexistentes"),
+}
 
 
 def agir(jogo: Jogo, executar):
@@ -140,13 +145,28 @@ def etapa_mapa(fase: Fase5, jogada):
 
 
 def etapa_relatorio(fase: Fase5, _retorno):
-    return relatorio(fase.relatorio, fase.selo)
+    return Div(relatorio(fase.relatorio, fase.selo), fim_da_campanha() if fase.selo else "")
+
+
+def fim_da_campanha():
+    """Próximos passos depois do último selo: a partida não tem mais fases."""
+    return Div(
+        H3("E agora?"),
+        P("A campanha terminou. Você pode comparar o seu desempenho, ver a ÍRIS jogar sozinha, montar um "
+          "mapa novo ou recomeçar.", cls="apagado"),
+        Div(A("Ver os resultados", href="/resultados", cls="botao principal"),
+            A("Ver a ÍRIS jogar (Resolver)", href="/resolver", cls="botao"),
+            A("Montar um mapa (Editor)", href="/editor", cls="botao"),
+            A("Nova partida", href="/novo", cls="botao"),
+            cls="controles"),
+        cls="painel",
+    )
 
 
 def relatorio(r: Relatorio, selo: bool, com_busca: bool = True):
     """As seis seções do relatório. ``com_busca``: inclui a busca passo a passo (o Resolver já a
     mostra junto da comparação do mesmo mapa; o mesmo visualizador não pode aparecer duas vezes)."""
-    divergencias = ", ".join(f"{qtd} {motivo.value}" for motivo, qtd in r.divergentes_por_motivo.items())
+    divergencias = ", ".join(f"{qtd} {NOME_DO_MOTIVO[motivo][qtd > 1]}" for motivo, qtd in r.divergentes_por_motivo.items())
     bfs = r.solver.bfs
     return Div(
         H2("Relatório de consistência"),

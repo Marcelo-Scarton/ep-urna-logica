@@ -5,7 +5,8 @@ Uso: ``uv run python scripts/gerar_relatorio_pdf.py``
 1. Substitui cada linha ``<!-- incluir: caminho.md -->`` pelo conteúdo do arquivo (sem o título
    de nível 1, com os títulos rebaixados um nível), para as métricas e o registro de IAG saírem
    sempre dos arquivos atualizados.
-2. Converte o Markdown em HTML (pacote ``markdown``) com um estilo de impressão.
+2. Converte o Markdown em HTML (pacote ``markdown``) com um estilo de impressão; as imagens são
+   lidas de ``docs/`` (figuras da AVL e capturas das telas).
 3. Imprime o HTML em PDF com o Google Chrome em modo headless.
 
 Para atualizar as métricas antes, rode ``uv run python scripts/gerar_metricas.py``.
@@ -50,6 +51,10 @@ tr { break-inside: avoid; }
 th, td { border: 1px solid #c9d3dc; padding: 3pt 5pt; text-align: left; vertical-align: top; }
 th { background: #eaf0f4; }
 hr { border: none; border-top: 1px solid #c9d3dc; margin: 10pt 0; }
+img { display: block; max-width: 100%; height: auto; margin: 6pt auto 2pt; }
+p > img[src*="telas/"] { border: 1px solid #c9d3dc; max-height: 115mm; }
+p:has(> img) { break-inside: avoid; text-align: center; font-size: 9pt; color: #44505c; }
+td img { margin: 0; max-height: 45mm; }
 """
 
 
@@ -71,7 +76,7 @@ def encontrar_chrome() -> str:
 
 def main() -> None:
     corpo = markdown.markdown(incluir(ORIGEM.read_text(encoding="utf-8")), extensions=["tables", "fenced_code"])
-    html = f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>{ESTILO}</style></head><body>{corpo}</body></html>'
+    html = f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><base href="{(RAIZ / 'docs').as_uri()}/"><style>{ESTILO}</style></head><body>{corpo}</body></html>'
     with tempfile.TemporaryDirectory() as pasta:
         arquivo = Path(pasta) / "relatorio.html"
         arquivo.write_text(html, encoding="utf-8")

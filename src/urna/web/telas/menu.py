@@ -39,8 +39,9 @@ rotas = APIRouter()
 def get(session):
     jogo = jogos.obter(session)
     if jogo:
-        chamadas = (A(f"Continuar partida · Fase {jogo.numero_fase_atual}", href="/jogar", cls="botao principal"),
-                    A("Nova partida", href="/novo", cls="botao"))
+        continuar = ("Ver o relatório final" if jogo.cofre_aberto
+                     else f"Continuar partida · Fase {jogo.numero_fase_atual}")
+        chamadas = (A(continuar, href="/jogar", cls="botao principal"), A("Nova partida", href="/novo", cls="botao"))
     else:
         chamadas = (A("Começar partida", href="/novo", cls="botao principal"),
                     A("Como jogar", href="/instrucoes", cls="botao"))
