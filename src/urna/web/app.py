@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fasthtml.common import Link, Meta, Script, fast_app
 
-from urna.web.telas import busca, consultas, fase4, fase5, fases_1_a_3, menu
+from urna.web.telas import busca, consultas, editor, fase4, fase5, fases_1_a_3, menu
 
 ESTATICOS = Path(__file__).parent / "static"
 
@@ -42,5 +42,5 @@ app, rt = fast_app(
     htmlkw={"lang": "pt-BR"},
 )
 
-for tela in (menu, fases_1_a_3, fase4, fase5, consultas, busca):
+for tela in (menu, fases_1_a_3, fase4, fase5, consultas, busca, editor):
     tela.rotas.to_app(app)

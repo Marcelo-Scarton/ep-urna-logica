@@ -144,7 +144,7 @@ entre regras, estruturas, algoritmos, interface e dados de entrada (seção 12):
 | Camada | Módulos | Responsabilidade |
 |---|---|---|
 | `core/` | `pilha`, `fila`, `fila_prioridade`, `lista_ligada`, `avl`, `no`, `ordenacao`, `grafo`, `estado`, `busca`, `cofre`, `registro`, `evidencia`, `gerador`, `mapas`, `medicao`, `resultado` | Estruturas de dados e algoritmos, sem conhecer o jogo |
-| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `busca_passo_a_passo`, `jogador_automatico`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
+| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `busca_passo_a_passo`, `jogador_automatico`, `editor`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
 | `web/` | `app`, `sessao`, `componentes`, `paineis`, `mapa_svg`, `avl_svg`, `busca_svg`, `narrativa`, `telas/` | Apresentação; nenhuma regra |
 
 Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5), `Triagem` (2 e 5),
@@ -299,6 +299,23 @@ evidência voa da fila para a pilha e os nós da AVL se movem durante as rotaç�
 busca passo a passo. O script não calcula nada do jogo; sem JavaScript, tudo funciona igual, só sem
 o movimento.
 
+### 6.6. Bônus: editor de mapas (seção 18)
+
+O item "editor de fases" da seção 18 pede montar novos mapas e enigmas sem alterar o código. O
+editor (menu **Editor**) monta mapas: sistemas, canais, a pista que cada sistema oferece, as pistas
+que cada porta exige, partida, chegada e créditos. O enigma é o próprio mapa, isto é, quais pistas
+abrem quais portas. Ele fica fora da campanha: a partida, as cinco fases e o Resolver não mudam.
+
+| Parte | Como funciona |
+|---|---|
+| Dados | `MapaEditado` guarda o mapa como dados simples e o salva e carrega em JSON (download e envio de arquivo, ou texto colado). Modelos: o mapa da Fase 3, o da Fase 5 e um mapa mínimo. |
+| Estrutura | `MapaEditado.montar()` monta o `Grafo` do jogo e lista todos os problemas: identificador inválido ou repetido, canal para sistema inexistente, canal repetido ou laço, porta que exige uma pista que nenhum sistema oferece, partida ou chegada inexistentes ou iguais, créditos fora de 1 a 30. |
+| Solução | Com a estrutura correta, o próprio solver (BFS, DFS e A*, com as `RegrasDeMovimento` do jogo) procura a rota com os créditos definidos. Sem rota, o editor refaz a BFS com créditos de sobra para dizer se faltam créditos (e quanto custa a rota mínima) ou se o destino é inalcançável, por exemplo uma porta cuja pista fica atrás dela. |
+| Testes | Um mapa com solução pode ser percorrido na área de testes, com `NavegacaoNoMapa`, a mesma das Fases 3 e 5. Qualquer mudança no mapa fecha a área de testes. |
+| Desenho | Os mapas do jogo mantêm as posições fixas. Um mapa com outros sistemas é desenhado em camadas: a coluna de cada sistema é sua distância em canais a partir da partida (uma BFS no grafo), e os inalcançáveis ficam numa última coluna, à vista. |
+
+O editor é guardado por sessão, em memória, separado da partida (`RepositorioDeEditores`).
+
 ## 7. Estratégia e resultados dos testes
 
 **Estratégia.** Testes automatizados com pytest, em três níveis: (1) **unidade**, para cada
@@ -309,7 +326,7 @@ com uma lista de referência em sequências aleatórias de operações e que ver
 AVL (alturas, balanceamento, ordem) em 1 000 inserções aleatórias — capazes de revelar erros que
 nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 
-**Resultado:** 608 testes, todos passando (`uv run pytest`).
+**Resultado:** 643 testes, todos passando (`uv run pytest`).
 
 | Módulo (seção 15) | Casos exigidos | Onde |
 |---|---|---|
@@ -318,6 +335,7 @@ nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 | Pilha e fila | Vazia, um elemento, múltiplas operações, consulta, remoção em vazia, FIFO | `test_pilha_fila` |
 | Fila de prioridade (bônus) | Vazia, um elemento, menor sai primeiro, empate na ordem de chegada, 300 operações aleatórias contra ordenação | `test_fila_prioridade` |
 | A* (bônus) | Mesmo custo da BFS explorando menos em seis cenários; heurística nunca acima do custo real de cada estado; rota válida pelas regras | `test_busca`, `test_busca_passo_a_passo` |
+| Editor de mapas (bônus) | Modelos com solução; recusas explicadas; problemas de estrutura; falta de créditos e destino inalcançável (inclusive porta cuja pista fica atrás dela); JSON de ida e volta e inválido; área de testes pelas regras do jogo; mapas e partida do jogo intactos | `test_editor`, `test_web` |
 | Lista ligada | Inserção e remoção no início/meio/fim, busca, vazia, inexistente | `test_lista_ligada` |
 | Grafo | Vértice isolado, destino inalcançável, ciclos, caminhos alternativos, vizinhos repetidos | `test_grafo`, `test_busca` |
 | BFS/DFS | Grafo pequeno com ordem de visita conhecida; caminho e estados visitados | `test_busca` |
@@ -454,7 +472,7 @@ registrada nesta tabela.
 
 Persistência das partidas; custos variáveis nos canais com um algoritmo de caminho mínimo
 ponderado (o A* já trabalharia com custos variáveis); mapas e enigmas gerados por seed; outros
-itens de extensão da seção 18 (editor de fases, modo cooperativo); hospedagem em um provedor de aplicações Python.
+itens de extensão da seção 18 (modo cooperativo, editor também da triagem); hospedagem em um provedor de aplicações Python.
 
 ### 10.4. Conclusão
 
@@ -463,10 +481,11 @@ navegador, com feedback a cada ação, reinício e conclusão. As estruturas de 
 registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
 cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
 recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
-as mesmas regras do modo manual. Os 608 testes automatizados cobrem os casos mínimos da seção 15 e
+as mesmas regras do modo manual. Os 643 testes automatizados cobrem os casos mínimos da seção 15 e
 todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
 deste relatório. Como bônus (seção 18), as estruturas são visualizadas com animação dentro das
-próprias fases (seção 6.5), e o solver compara BFS e DFS com uma busca heurística A* (seção 6.4).
+próprias fases (seção 6.5), o solver compara BFS e DFS com uma busca heurística A* (seção 6.4), e um
+editor monta novos mapas verificados pelo solver (seção 6.6).
 
 Mais do que a soma das partes, o projeto mostrou na prática três ideias da disciplina:
 

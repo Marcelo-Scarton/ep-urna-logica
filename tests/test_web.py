@@ -368,3 +368,34 @@ def test_a_estrela_na_comparacao_e_na_busca_passo_a_passo(cliente):
     assert "Passo 2: o A* tira" in passo and "Fila de prioridade" in passo and "f = " in passo
     final = cliente.get("/busca?secoes=1&algoritmo=aestrela&passo=999", headers=cabecalho).text
     assert "Chegou ao Centro de Validação" in final and "6 travessias" in final
+
+
+# --- Bônus: editor de mapas (seção 18) ---------------------------------------------------------
+
+
+def test_editor_monta_verifica_testa_e_salva_sem_tocar_a_partida(cliente):
+    nova_partida(cliente)
+    jogo = jogo_recente()
+    texto = cliente.get("/editor").text
+    assert 'href="/editor"' in texto and "Mapa com solução" in texto and "<svg" in texto
+    assert "Sistema K acrescentado" in cliente.post("/editor/sistema", data={"id_sistema": "K", "nome": "Cofre",
+                                                                            "pista": "chave", "exige": ""}).text
+    assert "Canal K–F criado" in cliente.post("/editor/canal", data={"a": "K", "b": "F"}).text
+    texto = cliente.post("/editor/partida", data={"nome": "Curto", "origem": "A", "destino": "F", "creditos": "2"}).text
+    assert "Sem solução com 2 créditos" in texto and "Testar o mapa" not in texto
+    cliente.post("/editor/partida", data={"nome": "Curto", "origem": "A", "destino": "F", "creditos": "6"})
+    assert "Área de testes" in cliente.post("/editor/testar").text
+    json_do_mapa = cliente.get("/editor/mapa.json")
+    assert json_do_mapa.headers["content-disposition"].startswith("attachment") and '"K"' in json_do_mapa.text
+    cliente.post("/editor/modelo", data={"modelo": "vazio"})
+    texto = cliente.post("/editor/json", files={"arquivo": ("m.json", json_do_mapa.content, "application/json")}).text
+    assert "Mapa carregado: Curto" in texto
+    assert "não é um JSON válido" in cliente.post("/editor/json", data={"texto": "{"}).text
+    # a partida em andamento não mudou
+    assert jogo is jogo_recente() and jogo.numero_fase_atual == 1 and "K" not in jogo.fase3.navegacao.grafo
+
+
+def test_editor_com_estrutura_invalida_mostra_os_problemas(cliente):
+    cliente.post("/editor/modelo", data={"modelo": "vazio"})
+    texto = cliente.post("/editor/sistema", data={"id_sistema": "F", "nome": "Centro", "exige": "cristal"}).text
+    assert "nenhum sistema oferece" in texto and "A prévia do mapa aparece" in texto
