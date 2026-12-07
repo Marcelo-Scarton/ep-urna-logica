@@ -87,6 +87,7 @@ def desenhar_avl(raiz: Instantaneo | None, respostas: dict | None = None, rotaci
             Text(rotulo_curto(no.chave), x=x, y=y, cls="rotulo"),
             Text(rotulo_balanceamento(no), x=x, y=y + ALTURA_NO / 2 + 10, cls="balanco"),
             cls=" ".join(classes),
+            data_flip=f"avl:{formatar_chave(no.chave)}",
         ))
     return Svg(*ligacoes, *desenhos, width=round(largura), height=round(altura),
                viewBox=f"0 0 {round(largura)} {round(altura)}", cls="avl", role="img", aria_label=descricao)

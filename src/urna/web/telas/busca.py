@@ -8,7 +8,19 @@ busca, de poucos milissegundos, e devolve o quadro; o htmx troca só o visualiza
 
 from __future__ import annotations
 
-from fasthtml.common import H3, A, APIRouter, Div, Li, P, Span, Ul
+from fasthtml.common import (
+    H3,
+    A,
+    APIRouter,
+    Button,
+    Div,
+    Li,
+    Option,
+    P,
+    Select,
+    Span,
+    Ul,
+)
 
 from urna.core.estado import Estado
 from urna.game.busca_passo_a_passo import BuscaPassoAPasso, QuadroDaBusca
@@ -29,12 +41,7 @@ LEGENDA = (
     ("solucao", "solução", "no último passo: o caminho até o Centro de Validação"),
 )
 
-# Após cada troca, rola só a caixa da árvore (não a página) até o nó explorado agora.
-ROLAR_ATE_O_ATUAL = (
-    "const c=this.querySelector('.arvore-rolavel'),n=c&&c.querySelector('.no-busca.atual,.no-busca.novo');"
-    "if(n){const a=n.getBoundingClientRect(),b=c.getBoundingClientRect();"
-    "c.scrollTop+=a.top-b.top-c.clientHeight/2;c.scrollLeft+=a.left-b.left-c.clientWidth/2;}"
-)
+VELOCIDADES = (("Lenta", 2000), ("Normal", 1000), ("Rápida", 400))  # ms por passo na reprodução automática
 
 
 def id_do_visualizador(cenario: Cenario) -> str:
@@ -53,7 +60,7 @@ def visualizador_de_busca(cenario: Cenario, algoritmo: str = "bfs", passo: int =
         P("Veja a árvore de busca crescer: a cada passo, a busca expande uma situação e descobre as "
           "vizinhas. A BFS guarda as descobertas numa fila e avança em níveis; a DFS segue um caminho "
           "até o fim (pilha da recursão) e volta quando ele não leva ao destino.", cls="apagado"),
-        Div(quadro_da_busca(cenario, algoritmo, passo), id=alvo, **{"hx-on::after-settle": ROLAR_ATE_O_ATUAL}),
+        Div(quadro_da_busca(cenario, algoritmo, passo), id=alvo, data_player=alvo),
         cls="painel visualizador-busca",
     )
 
@@ -69,7 +76,7 @@ def quadro_da_busca(cenario: Cenario, algoritmo: str, passo: int):
             fronteira(q, anterior), cls="contadores-legenda"),
         narracao(q, busca),
         Div(desenhar_arvore_de_busca(q, f"Árvore de busca da {algoritmo.upper()} no passo {q.passo}"),
-            cls="arvore-rolavel", tabindex="0"),
+            cls="arvore-rolavel", tabindex="0", data_rolar_ate=".no-busca.atual, .no-busca.novo"),
     )
 
 
@@ -84,17 +91,26 @@ def controles(cenario: Cenario, q: QuadroDaBusca):
     algoritmos = [botao(a.upper(), a, 0, "escolhido" if a == q.algoritmo else "",
                         aria_current="true" if a == q.algoritmo else None) for a in NOMES]
     avancar = [] if q.terminou else [
-        botao("Próximo passo", q.algoritmo, q.passo + 1, "principal"),
+        botao("Próximo passo", q.algoritmo, q.passo + 1, "principal", data_proximo="1"),
         botao(f"+{SALTO} passos", q.algoritmo, q.passo + SALTO),
         botao("Executar tudo", q.algoritmo, q.total),
     ]
     recomecar = [botao("Recomeçar", q.algoritmo, 0)] if q.passo else []
     return Div(
         Div(*algoritmos, cls="alternador", role="group", aria_label="Algoritmo"),
-        *avancar, *recomecar,
+        *avancar, *(reproducao() if not q.terminou else []), *recomecar,
         Span(f"passo {q.passo} de {q.total} · {len(q.arvore)} nós na árvore", cls="apagado mono"),
         cls="controles",
     )
+
+
+def reproducao():
+    """Botão e velocidade da reprodução automática: ocultos até o JavaScript (animacoes.js) exibi-los."""
+    return [
+        Button("▶ Reproduzir", type="button", data_reproduzir="1", hidden=True, aria_pressed="false"),
+        Select(*[Option(f"{nome}", value=str(ms), selected=ms == 1000) for nome, ms in VELOCIDADES],
+               data_velocidade="1", hidden=True, aria_label="Velocidade da reprodução", cls="velocidade"),
+    ]
 
 
 def fronteira(q: QuadroDaBusca, anterior: QuadroDaBusca | None):
@@ -122,7 +138,8 @@ def item(estado: Estado, marcador: str, chegou: bool = False, saindo: bool = Fal
     classes = "item" + (" chegou" if chegou else "") + (" saindo" if saindo else "")
     return Div(Span(marcador, cls="marcador") if marcador else "",
                Span(rotulo_do_estado(estado), cls="cartao estado", title=formatar_estado(estado)),
-               cls=classes, aria_hidden="true" if saindo else None)
+               cls=classes, aria_hidden="true" if saindo else None,
+               data_flip=None if saindo else f"estado:{formatar_estado(estado)}")
 
 
 def estrutura(itens, tipo: str):
@@ -180,5 +197,6 @@ def get(request, secoes: str = "", algoritmo: str = "bfs", passo: int = 0):
         return quadro_da_busca(cenario, algoritmo, passo)
     # Sem JavaScript, o link abre uma página só com o visualizador
     return pagina("Busca passo a passo",
-                  Div(Div(quadro_da_busca(cenario, algoritmo, passo), id=id_do_visualizador(cenario)),
+                  Div(Div(quadro_da_busca(cenario, algoritmo, passo), id=id_do_visualizador(cenario),
+                          data_player=id_do_visualizador(cenario)),
                       cls="painel visualizador-busca"))

@@ -55,6 +55,7 @@ def test_htmx_e_estilo_servidos_localmente(cliente):
     assert cliente.get("/htmx.min.js").status_code == 200
     assert cliente.get("/estilo.css").status_code == 200
     assert 'href="/estilo.css?v=' in pagina  # versão no endereço: o navegador não usa CSS antigo do cache
+    assert 'src="/animacoes.js?v=' in pagina and cliente.get("/animacoes.js").status_code == 200
 
 
 def test_requisicao_htmx_recebe_so_o_conteudo(cliente):
@@ -325,7 +326,9 @@ def test_triagem_destaca_a_movimentacao_e_a_operacao(cliente):
     cliente.post("/avancar")
     texto = cliente.post("/fase2/acao", data={"acao": "guardar_na_pilha"}).text
     assert "fila.dequeue() → pilha.push(E1)" in texto
-    assert texto.count('class="item saindo"') == 1 and texto.count('item chegou') == 1
+    assert texto.count('class="item saindo com-destino"') == 1 and texto.count('item chegou') == 1
+    # a evidência tem a mesma chave de movimento na origem e no destino (animacoes.js)
+    assert 'data-flip="evidencia:E1"' in texto
     texto = cliente.post("/fase2/acao", data={"acao": "desfazer"}).text
     assert "historico.pop() → pilha.pop()" in texto and "E1 na frente" in texto
     assert "cabeça" not in texto  # listas vazias
@@ -344,6 +347,9 @@ def test_busca_passo_a_passo_por_htmx(cliente):
     final = cliente.get("/busca?secoes=1,4&algoritmo=dfs&passo=9999", headers=cabecalho).text
     assert "Chegou ao Centro de Validação" in final and "Pilha da recursão" in final
     assert "solucao" in final and "Próximo passo" not in final and "Recomeçar" in final
+    # reprodução automática: oculta sem JavaScript, e só enquanto há próximo passo
+    assert 'data-reproduzir' in passo and 'data-proximo' in passo and "hidden" in passo
+    assert 'data-reproduzir' not in final
 
 
 def test_busca_passo_a_passo_sem_javascript_e_parametros_invalidos(cliente):

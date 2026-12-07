@@ -226,10 +226,12 @@ def estrutura_animada(lugar: str, evidencias: list[Evidencia], efeito: EfeitoDaJ
             marcador = " / ".join(m for m, sim in (("cabeça", i == 0), ("cauda", i == len(evidencias) - 1)) if sim)
         cartao_ft = cartao(e, frente=linear and i == 0)
         classes = "item" + (" chegou" if efeito.chegou(lugar, e) else "")
-        itens.append(Div(Span(marcador, cls="marcador") if marcador else "", cartao_ft, cls=classes))
+        itens.append(Div(Span(marcador, cls="marcador") if marcador else "", cartao_ft, cls=classes,
+                         data_flip=f"evidencia:{e.id_evidencia}"))
     saida = efeito.saida(lugar)
     if saida is not None:
-        fantasma = Div(Span("saiu", cls="marcador"), cartao(saida), cls="item saindo", aria_hidden="true")
+        # "com-destino": com JavaScript, a própria evidência voa até o destino e o fantasma só abre espaço
+        fantasma = Div(Span("saiu", cls="marcador"), cartao(saida), cls="item saindo com-destino", aria_hidden="true")
         # fila e pilha perdem o item da frente/topo; a lista, no Desfazer, perde a cauda
         itens.insert(0 if linear else len(itens), fantasma)
     if not evidencias and saida is None:

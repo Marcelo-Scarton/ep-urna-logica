@@ -89,6 +89,7 @@ def desenhar_arvore_de_busca(q: QuadroDaBusca, descricao: str = "Árvore de busc
             Text(no.estado.posicao, x=x(no) + largura_no / 2, y=y(no) + 11, cls="posicao"),
             Text(detalhe_do_estado(no.estado), x=x(no) + largura_no / 2, y=y(no) + 24, cls="detalhe"),
             cls=" ".join(classes),
+            data_flip=f"busca:{formatar_estado(no.estado)}",
         ))
     profundidade = max(no.profundidade for no in q.arvore)
     largura = round(MARGEM * 2 + (profundidade + 1) * largura_no + profundidade * ESPACO_X)

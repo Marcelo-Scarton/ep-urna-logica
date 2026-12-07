@@ -482,6 +482,10 @@ select:disabled { background: var(--superficie-2); color: var(--apagado); cursor
 .amostra-estrutura.chegou { box-shadow: 0 0 0 2px var(--sucesso); background: var(--sucesso-fundo); }
 .amostra-estrutura.saindo { border-style: dashed; color: var(--apagado); background: var(--superficie-2); }
 .amostra-estrutura.frente { box-shadow: 0 0 0 2px var(--primaria); background: var(--primaria-clara); }
+/* Com JavaScript, a evidência voa da origem ao destino (animacoes.js); o fantasma só abre espaço */
+.js .item.saindo.com-destino > * { visibility: hidden; }
+.envolve { display: contents; }
+select.velocidade { min-height: 40px; }
 @media (prefers-reduced-motion: reduce) {
   .item.chegou { animation: none; }
   .item.saindo, .item.saindo + .seta, .lista .seta:has(+ .item.saindo) { animation: none; display: none; }

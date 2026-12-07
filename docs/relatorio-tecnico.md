@@ -149,7 +149,8 @@ entre regras, estruturas, algoritmos, interface e dados de entrada (seção 12):
 
 Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5), `Triagem` (2 e 5),
 `NavegacaoNoMapa` (3 e 5) e `Busca` (impasse, ÍRIS e solver). A interface funciona offline: o htmx
-é servido pelo projeto e todo formulário também funciona sem JavaScript.
+é servido pelo projeto e todo formulário também funciona sem JavaScript; o único script próprio é de
+apresentação (seção 6.4).
 
 Execução: `uv run urna` (abre em http://127.0.0.1:5001) e `uv run pytest`. O jogo também está
 publicado em https://ep-urna-logica.onrender.com (Render, plano gratuito: o serviço dorme após 15 minutos sem acesso, o
@@ -263,8 +264,14 @@ conferem que a árvore só cresce, que todo nó novo se liga a um nó já desenh
 expandidos é a ordem de visita, e que o último quadro é a árvore e a solução da busca completa. O
 visualizador não guarda nada na sessão: cenário, algoritmo e passo vão no endereço, e a busca é
 refeita a cada clique, em poucos milissegundos. A árvore fica deitada (raiz à esquerda), porque tem
-no máximo 10 níveis mas até 150 folhas. A única linha de JavaScript do projeto rola a caixa da árvore
-até o nó expandido.
+no máximo 10 níveis mas até 150 folhas.
+
+Um pequeno script (`web/static/animacoes.js`), só de apresentação, completa a animação: a cada troca
+de quadro, o que mudou de lugar desliza da posição antiga até a nova (técnica FLIP), de modo que a
+evidência voa da fila para a pilha e os nós da AVL se movem durante as rotações. O botão
+"▶ Reproduzir", com velocidade lenta, normal ou rápida, avança sozinho a exploração da Fase 4 e a
+busca passo a passo. O script não calcula nada do jogo; sem JavaScript, tudo funciona igual, só sem
+o movimento.
 
 ## 7. Estratégia e resultados dos testes
 
