@@ -48,7 +48,7 @@ INSTRUCOES_DAS_FASES = {
        "cada passo. Depois, consulte o cofre por um estado visitado e outro nunca visitado.",
     5: "Escolha um lote (quanto mais laudos, mais longa a rota) e conduza a auditoria completa: "
        "organização, conferência, triagem e rota. "
-       "No fim, o relatório refaz todas as verificações e o solver compara BFS e DFS.",
+       "No fim, o relatório refaz todas as verificações e o solver compara BFS, DFS e A*.",
 }
 
 
@@ -132,6 +132,9 @@ POR_QUE_BFS_E_DFS = [
     "menor custo. Em um mapa com custos diferentes isso não valeria.",
     "DFS (recursão): segue um caminho até o fim antes de voltar. Para na primeira rota válida, que "
     "prova que a trilha existe, mas não necessariamente é a mais curta. Guarda só o caminho atual.",
-    "As duas usam o mesmo cofre (AVL) para não expandir situações repetidas e as mesmas regras do "
+    "A* (fila de prioridade, comparação): expande primeiro a situação de menor nota f = g + h, em que g "
+    "é o que já gastou e h estima o mínimo que falta (canais até o destino, passando pelos laudos "
+    "pendentes). Como h nunca exagera, acha a mesma rota mínima da BFS explorando bem menos situações.",
+    "As três usam o mesmo cofre (AVL) para não expandir situações repetidas e as mesmas regras do "
     "modo manual.",
 ]

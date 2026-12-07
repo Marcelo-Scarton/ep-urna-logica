@@ -1,5 +1,5 @@
-"""Busca passo a passo (bônus, seção 18): a árvore de busca crescendo, com a fila da BFS ou a pilha
-da DFS, no relatório da Fase 5 e no Resolver.
+"""Busca passo a passo (bônus, seção 18): a árvore de busca crescendo, com a fila da BFS, a pilha
+da DFS ou a fila de prioridade do A*, no relatório da Fase 5 e no Resolver.
 
 O visualizador não guarda nada na sessão: o cenário (pelas seções exigidas), o algoritmo e o passo
 vão no endereço (``/busca?secoes=1,4&algoritmo=dfs&passo=7``). A cada clique o servidor refaz a
@@ -30,13 +30,13 @@ from urna.web.componentes import formatar_estado, mensagem, nome_da_pista, pagin
 
 rotas = APIRouter()
 
-NOMES = {"bfs": "BFS (busca em largura)", "dfs": "DFS (busca em profundidade)"}
+ROTULOS = {"bfs": "BFS", "dfs": "DFS", "aestrela": "A*"}  # chave usada no endereço → nome na tela
 SALTO = 10  # passos do botão "+10"
 
 LEGENDA = (
     ("atual", "explorando", "a situação que a busca está expandindo neste passo"),
     ("novo", "nova", "descoberta neste passo"),
-    ("fronteira", "na fila / pilha", "descoberta, esperando a vez (BFS) ou no caminho atual (DFS)"),
+    ("fronteira", "na fronteira", "descoberta, esperando a vez (BFS e A*) ou no caminho atual (DFS)"),
     ("", "explorada", "já expandida em um passo anterior"),
     ("solucao", "solução", "no último passo: o caminho até o Centro de Validação"),
 )
@@ -59,7 +59,9 @@ def visualizador_de_busca(cenario: Cenario, algoritmo: str = "bfs", passo: int =
         H3("A busca passo a passo"),
         P("Veja a árvore de busca crescer: a cada passo, a busca expande uma situação e descobre as "
           "vizinhas. A BFS guarda as descobertas numa fila e avança em níveis; a DFS segue um caminho "
-          "até o fim (pilha da recursão) e volta quando ele não leva ao destino.", cls="apagado"),
+          "até o fim (pilha da recursão) e volta quando ele não leva ao destino; o A* tira sempre da "
+          "fila de prioridade a situação de menor nota f = g + h (já gasto + estimativa do que falta).",
+          cls="apagado"),
         Div(quadro_da_busca(cenario, algoritmo, passo), id=alvo, data_player=alvo),
         cls="painel visualizador-busca",
     )
@@ -73,9 +75,9 @@ def quadro_da_busca(cenario: Cenario, algoritmo: str, passo: int):
         controles(cenario, q),
         Div(Ul(*[Li(Span(nome, cls=f"amostra-busca {classe}".strip()), " ", explicacao)
                  for classe, nome, explicacao in LEGENDA], cls="legenda-avl"),
-            fronteira(q, anterior), cls="contadores-legenda"),
+            fronteira(q, anterior, busca), cls="contadores-legenda"),
         narracao(q, busca),
-        Div(desenhar_arvore_de_busca(q, f"Árvore de busca da {algoritmo.upper()} no passo {q.passo}"),
+        Div(desenhar_arvore_de_busca(q, f"Árvore de busca da {ROTULOS[algoritmo]} no passo {q.passo}"),
             cls="arvore-rolavel", tabindex="0", data_rolar_ate=".no-busca.atual, .no-busca.novo"),
     )
 
@@ -88,8 +90,8 @@ def controles(cenario: Cenario, q: QuadroDaBusca):
         return A(rotulo, href=url, hx_get=url, hx_target=alvo, hx_swap="innerHTML",
                  cls=f"botao {classe}".strip(), **extras)
 
-    algoritmos = [botao(a.upper(), a, 0, "escolhido" if a == q.algoritmo else "",
-                        aria_current="true" if a == q.algoritmo else None) for a in NOMES]
+    algoritmos = [botao(rotulo, a, 0, "escolhido" if a == q.algoritmo else "",
+                        aria_current="true" if a == q.algoritmo else None) for a, rotulo in ROTULOS.items()]
     avancar = [] if q.terminou else [
         botao("Próximo passo", q.algoritmo, q.passo + 1, "principal", data_proximo="1"),
         botao(f"+{SALTO} passos", q.algoritmo, q.passo + SALTO),
@@ -113,10 +115,18 @@ def reproducao():
     ]
 
 
-def fronteira(q: QuadroDaBusca, anterior: QuadroDaBusca | None):
-    """A fila da BFS (frente à esquerda) ou a pilha da recursão da DFS (topo em cima), com o que
-    entrou destacado e o que saiu encolhendo, como as estruturas da Fase 2."""
+def fronteira(q: QuadroDaBusca, anterior: QuadroDaBusca | None, busca: BuscaPassoAPasso):
+    """A fila da BFS (frente à esquerda), a pilha da recursão da DFS (topo em cima) ou a fila de
+    prioridade do A* (em ordem de saída, com a nota de cada situação), com o que entrou destacado e
+    o que saiu encolhendo, como as estruturas da Fase 2."""
     novos = {n.estado for n in q.novos}
+    if q.algoritmo == "aestrela":
+        itens = [item(e, "próxima" if i == 0 else "", e in novos and q.passo > 0, nota=texto_da_nota(busca, e))
+                 for i, e in enumerate(q.fronteira)]
+        if q.atual is not None:
+            itens.insert(0, item(q.atual.estado, "saiu", saindo=True, nota=texto_da_nota(busca, q.atual.estado)))
+        return Div(H3("Fila de prioridade (menor f = g + h sai primeiro)"), estrutura(itens, "fila"),
+                   cls="fronteira-busca")
     if q.algoritmo == "bfs":
         itens = [item(e, "frente" if i == 0 else "", e in novos and q.passo > 0) for i, e in enumerate(q.fronteira)]
         if q.atual is not None:
@@ -134,10 +144,18 @@ def fronteira(q: QuadroDaBusca, anterior: QuadroDaBusca | None):
     return Div(H3("Pilha da recursão (topo em cima)"), estrutura(itens, "pilha"), cls="fronteira-busca")
 
 
-def item(estado: Estado, marcador: str, chegou: bool = False, saindo: bool = False):
+def texto_da_nota(busca: BuscaPassoAPasso, estado: Estado) -> str:
+    g, h = busca.nota(estado)
+    if h == float("inf"):
+        return f"f = {g} + ∞"
+    return f"f = {g} + {h:g} = {g + h:g}"
+
+
+def item(estado: Estado, marcador: str, chegou: bool = False, saindo: bool = False, nota: str = ""):
     classes = "item" + (" chegou" if chegou else "") + (" saindo" if saindo else "")
+    rotulo = rotulo_do_estado(estado) + (f"  ·  {nota}" if nota else "")
     return Div(Span(marcador, cls="marcador") if marcador else "",
-               Span(rotulo_do_estado(estado), cls="cartao estado", title=formatar_estado(estado)),
+               Span(rotulo, cls="cartao estado", title=formatar_estado(estado)),
                cls=classes, aria_hidden="true" if saindo else None,
                data_flip=None if saindo else f"estado:{formatar_estado(estado)}")
 
@@ -158,15 +176,19 @@ def estrutura(itens, tipo: str):
 def narracao(q: QuadroDaBusca, busca: BuscaPassoAPasso):
     """O que aconteceu no passo, em palavras."""
     if q.atual is None:
-        estrutura_ = "fila" if q.algoritmo == "bfs" else "pilha"
-        texto = (f"A {q.algoritmo.upper()} começa com a situação inicial, {formatar_estado(q.arvore[0].estado)}, "
-                 f"na {estrutura_}. Clique em Próximo passo.")
+        onde = {"bfs": "A BFS começa com a situação inicial", "dfs": "A DFS começa com a situação inicial",
+                "aestrela": "O A* começa com a situação inicial"}[q.algoritmo]
+        estrutura_ = {"bfs": "na fila", "dfs": "na pilha", "aestrela": "na fila de prioridade"}[q.algoritmo]
+        texto = f"{onde}, {formatar_estado(q.arvore[0].estado)}, {estrutura_}. Clique em Próximo passo."
         return P(texto, cls="narracao")
     novas = [n for n in q.novos if n is not q.atual]
     descobertas = (f"descobre {len(novas)} {'situação nova' if len(novas) == 1 else 'situações novas'}: "
                    + ", ".join(rotulo_do_estado(n.estado) for n in novas)
                    if novas else "não descobre nenhuma situação nova (vizinhos já vistos ou sem créditos)")
-    if q.algoritmo == "bfs":
+    if q.algoritmo == "aestrela":
+        texto = (f"Passo {q.passo}: o A* tira {formatar_estado(q.atual.estado)} da fila de prioridade, por ter a "
+                 f"menor nota ({texto_da_nota(busca, q.atual.estado)}), e {descobertas}.")
+    elif q.algoritmo == "bfs":
         texto = f"Passo {q.passo}: a BFS tira {formatar_estado(q.atual.estado)} da frente da fila e {descobertas}."
     else:
         texto = (f"Passo {q.passo}: a DFS entra em {formatar_estado(q.atual.estado)} "
@@ -191,7 +213,7 @@ def get(request, secoes: str = "", algoritmo: str = "bfs", passo: int = 0):
         cenario = Cenario.pelas_secoes(int(s) for s in secoes.split(",") if s.strip())
     except ValueError:
         return mensagem("Cenário inválido.", "erro")
-    if algoritmo not in NOMES:
+    if algoritmo not in ROTULOS:
         algoritmo = "bfs"
     if request.headers.get("HX-Request"):
         return quadro_da_busca(cenario, algoritmo, passo)

@@ -1,4 +1,5 @@
-"""Modo automático (solver): BFS e DFS no mesmo cenário (docs/02-regras.md, seções 5.4 e 5.5).
+"""Modo automático (solver): BFS, DFS e A* no mesmo cenário (docs/02-regras.md, seções 5.4 e 5.5;
+A* é o bônus de heurísticas da seção 18 do enunciado).
 
 Usado pelo modo automático (menu "Resolver") e pelo final da Fase 5, com o mesmo código e as mesmas regras do
 modo manual (``RegrasDeMovimento``).
@@ -9,7 +10,13 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from urna.core.busca import BuscaEmLargura, BuscaEmProfundidade, ProblemaDoMapa, ResultadoExploracao
+from urna.core.busca import (
+    BuscaAEstrela,
+    BuscaEmLargura,
+    BuscaEmProfundidade,
+    ProblemaDoMapa,
+    ResultadoExploracao,
+)
 from urna.core.estado import Estado, RegrasDeMovimento
 from urna.core.grafo import Grafo
 from urna.core.mapas import CREDITOS_FASE3, DESTINO, ORIGEM, mapa_fase3, mapa_fase5
@@ -67,10 +74,15 @@ class ComparacaoSolver:
     cenario: Cenario
     bfs: ResultadoExploracao
     dfs: ResultadoExploracao
+    aestrela: ResultadoExploracao  # heurística, comparada com as buscas obrigatórias
+
+    @property
+    def resultados(self) -> list[ResultadoExploracao]:
+        return [self.bfs, self.dfs, self.aestrela]
 
     def por_estados_explorados(self) -> list[ResultadoExploracao]:
         """Tabela do relatório ordenada pelo Merge Sort próprio (seção 9.3)."""
-        return MergeSort().ordenar([self.bfs, self.dfs], lambda r: r.estados_explorados).lista
+        return MergeSort().ordenar(self.resultados, lambda r: r.estados_explorados).lista
 
 
 class Solver:
@@ -79,7 +91,8 @@ class Solver:
     def resolver(self, cenario: Cenario) -> ComparacaoSolver:
         bfs = BuscaEmLargura().executar(cenario.problema())
         dfs = BuscaEmProfundidade().executar(cenario.problema())
-        return ComparacaoSolver(cenario, bfs, dfs)
+        aestrela = BuscaAEstrela().executar(cenario.problema())
+        return ComparacaoSolver(cenario, bfs, dfs, aestrela)
 
     @staticmethod
     def validar_rota(cenario: Cenario, caminho: list[str]) -> ResultadoAcao:

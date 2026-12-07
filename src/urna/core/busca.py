@@ -1,4 +1,4 @@
-"""BFS e DFS sobre um problema de busca genérico (seções 7.2 e 9.2 do enunciado).
+"""BFS, DFS e A* sobre um problema de busca genérico (seções 7.2, 9.2 e 18 do enunciado).
 
 O mesmo código de busca serve a dois tipos de problema:
 
@@ -11,10 +11,15 @@ O mesmo código de busca serve a dois tipos de problema:
 Controle de visitados: o cofre de estados (AVL). Cada estado é registrado ao ser **descoberto**
 (BFS: ao entrar na fila; DFS: ao entrar na recursão), pela sua chave; só estados novos seguem.
 Assim, nenhum estado é enfileirado ou visitado duas vezes.
+
+O A* (bônus da seção 18) usa o mesmo controle: no mapa, os créditos fazem parte do estado, então um
+estado só pode ser alcançado com um único custo (créditos iniciais − créditos restantes) e
+registrá-lo ao ser descoberto não descarta nenhum caminho mais barato até ele.
 """
 
 from __future__ import annotations
 
+import math
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -23,6 +28,7 @@ from typing import Any, Hashable
 from urna.core.cofre import Classificacao, CofreDeEstados
 from urna.core.estado import Estado, RegrasDeMovimento
 from urna.core.fila import Fila
+from urna.core.fila_prioridade import FilaDePrioridade
 from urna.core.grafo import Grafo
 
 # --- Problemas de busca ------------------------------------------------------------------------
@@ -46,6 +52,11 @@ class ProblemaDeBusca(ABC):
     @abstractmethod
     def chave(self, estado: Any) -> Hashable:
         """Identificação do estado no controle de visitados."""
+
+    def estimativa(self, estado: Any) -> float:
+        """Heurística do A*: quanto ainda falta, no mínimo, até o objetivo. Nunca superestima.
+        Sem informação, 0 (o A* se comporta como uma busca por custo uniforme)."""
+        return 0
 
 
 class ProblemaNoGrafo(ProblemaDeBusca):
@@ -88,6 +99,7 @@ class ProblemaDoMapa(ProblemaDeBusca):
         self._inicial = inicial
         self.destino = destino
         self.componentes_chave = componentes_chave
+        self._distancias: dict[str, dict[str, int]] = {}  # origem → canais até cada vértice (A*)
 
     @property
     def inicial(self) -> Estado:
@@ -102,6 +114,30 @@ class ProblemaDoMapa(ProblemaDeBusca):
 
     def chave(self, estado: Estado) -> tuple:
         return estado.chave(self.componentes_chave, self.regras.grafo)
+
+    def estimativa(self, estado: Estado) -> float:
+        """Menor número de canais ainda necessário, ignorando créditos e as portas do caminho.
+
+        Sem pistas pendentes, é a distância até o destino. Com pistas exigidas pelo destino ainda
+        não coletadas, é preciso passar por cada uma: vale o maior "ir até a pista e dela ao
+        destino". Como o caminho real cumpre as mesmas passagens com mais restrições, ele nunca é
+        mais curto que essa estimativa (a heurística é admissível e a rota do A* é a mínima).
+        """
+        grafo, posicao = self.regras.grafo, estado.posicao
+        faltam = grafo.vertice(self.destino).exige - estado.pistas
+        termos = [self._distancia(posicao, self.destino)]
+        for pista in faltam:
+            locais = [v.id for v in grafo.vertices() if v.pista == pista]
+            termos.append(min((self._distancia(posicao, local) + self._distancia(local, self.destino)
+                               for local in locais), default=math.inf))
+        return max(termos)
+
+    def _distancia(self, origem: str, destino: str) -> float:
+        """Canais entre dois vértices (BFS própria no grafo, calculada uma vez por origem)."""
+        if origem not in self._distancias:
+            percurso = BuscaEmLargura().executar(ProblemaNoGrafo(self.regras.grafo, origem))
+            self._distancias[origem] = {no.estado: no.profundidade for no in percurso.arvore}
+        return self._distancias[origem].get(destino, math.inf)
 
 
 # --- Árvore de busca e resultado -----------------------------------------------------------------
@@ -328,3 +364,41 @@ class BuscaEmProfundidade(Busca):
                 if encontrado is not None:
                     return encontrado
         return None
+
+
+class BuscaAEstrela(Busca):
+    """A* (bônus da seção 18): expande primeiro a situação de menor nota f = g + h.
+
+    * g: custo já gasto até a situação (número de canais, pois o custo é uniforme);
+    * h: ``problema.estimativa``, o mínimo que ainda falta, sem nunca superestimar.
+
+    A fronteira é a fila de prioridade própria (heap mínimo); empates saem na ordem de chegada.
+    Com h admissível, a primeira vez que o objetivo sai da fila é pelo menor custo, como na BFS,
+    mas sem expandir as situações cuja nota já mostra que não levam a uma rota mais curta.
+    """
+
+    nome = "a*"
+
+    def nota(self, no: NoDeBusca) -> float:
+        return no.profundidade + self._problema.estimativa(no.estado)
+
+    def _buscar(self, raiz: NoDeBusca) -> NoDeBusca | None:
+        fronteira = FilaDePrioridade()
+        fronteira.inserir(raiz, self.nota(raiz))
+        try:
+            while not fronteira.is_empty():
+                no = fronteira.remover_menor()
+                passo = self._expandir(no)
+                if self._problema.objetivo(no.estado):
+                    if passo is not None:
+                        passo.fronteira = [n.estado for n in fronteira]
+                    return no
+                for acao, sucessor in self._problema.sucessores(no.estado):
+                    filho = no.filho(acao, sucessor)
+                    if self._descobrir(filho, passo):
+                        fronteira.inserir(filho, self.nota(filho))
+                if passo is not None:
+                    passo.fronteira = [n.estado for n in fronteira]
+            return None
+        finally:
+            self._resultado.max_fronteira = fronteira.tamanho_maximo

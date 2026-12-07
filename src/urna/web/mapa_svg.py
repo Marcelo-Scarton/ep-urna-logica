@@ -1,6 +1,7 @@
 """Desenho do mapa em SVG, gerado no servidor (Fases 3 e 5).
 
-Os vértices ficam em posições fixas, iguais aos diagramas de docs/02-regras.md. Vizinhos
+Os vértices dos mapas do jogo ficam em posições fixas, iguais aos diagramas de docs/02-regras.md;
+os mapas do editor são dispostos em camadas pela distância (em canais) a partir da partida. Vizinhos
 alcançáveis são clicáveis (htmx); a mesma ação também existe como botão abaixo do mapa, para
 funcionar sem JavaScript.
 """
@@ -12,6 +13,7 @@ import json
 from fasthtml.common import NotStr
 from fasthtml.svg import Circle, G, Line, Svg, Text
 
+from urna.core.busca import BuscaEmLargura, ProblemaNoGrafo
 from urna.core.grafo import Grafo
 from urna.game.navegacao import NavegacaoNoMapa
 from urna.web.componentes import ALVO, nome_da_pista
@@ -31,14 +33,43 @@ POSICOES_FASE5 = {
 }  # fmt: skip
 
 
-def posicoes_para(grafo: Grafo) -> dict[str, tuple[float, float]]:
-    return POSICOES_FASE5 if "RO" in grafo else POSICOES_FASE3
+def posicoes_para(grafo: Grafo, origem: str = "A") -> dict[str, tuple[float, float]]:
+    """Posições fixas quando todos os sistemas pertencem a um mapa do jogo; senão, em camadas."""
+    ids = {v.id for v in grafo.vertices()}
+    if "RO" in ids and ids <= POSICOES_FASE5.keys():
+        return POSICOES_FASE5
+    if ids <= POSICOES_FASE3.keys():
+        return POSICOES_FASE3
+    return posicoes_em_camadas(grafo, origem)
+
+
+def posicoes_em_camadas(grafo: Grafo, origem: str) -> dict[str, tuple[float, float]]:
+    """Coluna = distância em canais a partir da partida (BFS própria); cada coluna centrada na
+    vertical, na ordem em que a BFS encontrou os sistemas. Os inalcançáveis ficam numa última
+    coluna, para o autor do mapa vê-los."""
+    distancia = {}
+    if origem in grafo:
+        percurso = BuscaEmLargura().executar(ProblemaNoGrafo(grafo, origem))
+        distancia = {no.estado: no.profundidade for no in percurso.arvore}
+    ultima = max(distancia.values(), default=-1) + 1
+    colunas: dict[int, list[str]] = {}
+    for vertice in grafo.vertices():
+        colunas.setdefault(distancia.get(vertice.id, ultima), [])
+    for id_vertice in [*distancia, *(v.id for v in grafo.vertices() if v.id not in distancia)]:
+        colunas[distancia.get(id_vertice, ultima)].append(id_vertice)
+    maior = max(len(ids) for ids in colunas.values())
+    posicoes = {}
+    for coluna, ids in sorted(colunas.items()):
+        inicio = (maior - len(ids)) / 2
+        for i, id_vertice in enumerate(ids):
+            posicoes[id_vertice] = (coluna, inicio + i)
+    return posicoes
 
 
 def desenhar_mapa(navegacao: NavegacaoNoMapa, url_mover: str, mostrar_pistas: bool, clicavel: bool = True):
     """``clicavel=False`` desenha o mapa só para consulta (Fase 4), sem vizinhos para mover."""
     grafo = navegacao.grafo
-    posicoes = posicoes_para(grafo)
+    posicoes = posicoes_para(grafo, navegacao.inicial.posicao)
     pixel = {v: (MARGEM + x * ESPACO_X, MARGEM + y * ESPACO_Y) for v, (x, y) in posicoes.items()}
     largura = MARGEM * 2 + max(x for x, _ in posicoes.values()) * ESPACO_X
     altura = MARGEM * 2 + max(y for _, y in posicoes.values()) * ESPACO_Y

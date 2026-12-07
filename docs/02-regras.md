@@ -528,7 +528,8 @@ DFS. Aparece em dois lugares, com o mesmo código:
   - Fases 2 e 5 (triagem): BFS sobre as ações da triagem (sem Desfazer, pois a busca já volta
     atrás); cada ação passa por R1/R2; a chave do estado é o conteúdo de fila, pilha, custódia e
     quarentena.
-  - Fases 3 e 5 (mapa): BFS e DFS no cenário da fase; a rota da BFS é jogada.
+  - Fases 3 e 5 (mapa): BFS e DFS no cenário da fase; a rota da BFS é jogada. O A* (bônus da
+    seção 18) é executado só para a comparação.
   - Fase 4 (cofre): tenta as chaves de estado da menor para a maior até a BFS não ter colisões
     e consulta estados até achar um visitado e um nunca visitado.
 
@@ -592,7 +593,7 @@ seed) e mostra a comparação BFS × DFS em cada um. As variações 2a, 2b e 2c 
 | 2. Totais por opção | Contagem dos registros **conferidos** por opção, na ordem do código (1 a 5), **sem ranking** e sem destacar opção alguma (neutralidade — seção 1 do enunciado) |
 | 3. Evidências | Lista de custódia (ordem de horário) e quarentena |
 | 4. Rota | Caminho do jogador, créditos gastos, laudos coletados, resultado da validação |
-| 5. Solver | Tabela BFS × DFS: caminho, custo, estados explorados, tempo, AVL |
+| 5. Solver | Tabela BFS × DFS × A*: caminho, custo, estados explorados, tempo, AVL |
 | 6. Veredito | "Trilha consistente" ou "inconsistente", com a lista de verificações |
 
 **Ordenação no relatório** (seção 9.3): Merge Sort próprio (estável, O(n log n)) para ordenar a

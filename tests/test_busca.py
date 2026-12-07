@@ -16,6 +16,7 @@ Grafo pequeno usado (vizinhos em ordem alfabética)::
 import pytest
 
 from urna.core.busca import (
+    BuscaAEstrela,
     BuscaEmLargura,
     BuscaEmProfundidade,
     NoDeBusca,
@@ -26,7 +27,7 @@ from urna.core.estado import Estado, RegrasDeMovimento
 from urna.core.grafo import Grafo, Vertice
 from urna.core.mapas import AUTENTICACAO, CREDITOS_FASE3, DESTINO, ORIGEM, laudo, mapa_fase3, mapa_fase5
 
-BUSCAS = [BuscaEmLargura(), BuscaEmProfundidade()]
+BUSCAS = [BuscaEmLargura(), BuscaEmProfundidade(), BuscaAEstrela()]
 
 
 @pytest.fixture
@@ -201,3 +202,49 @@ def test_dfs_com_muitos_creditos_vagueia_e_bfs_nao():
     problema = ProblemaDoMapa(RegrasDeMovimento(mapa_fase5({1})), Estado(ORIGEM, frozenset(), 30), DESTINO)
     assert BuscaEmLargura().executar(problema).custo == 6
     assert BuscaEmProfundidade().executar(problema).custo > 6
+
+
+# --- A* (bônus da seção 18): heurística comparada com BFS/DFS ------------------------------------
+
+CENARIOS_DO_MAPA = [(), (1,), (2,), (1, 4), (1, 3, 4), (1, 2, 3, 4)]
+
+
+@pytest.mark.parametrize("secoes", CENARIOS_DO_MAPA, ids=str)
+def test_a_estrela_acha_o_custo_minimo_da_bfs_explorando_menos(secoes):
+    from urna.game.solver import Cenario, Solver
+
+    cenario = Cenario.pelas_secoes(secoes)
+    bfs = BuscaEmLargura().executar(cenario.problema())
+    aestrela = BuscaAEstrela().executar(cenario.problema())
+    assert aestrela.encontrou and aestrela.custo == bfs.custo
+    assert aestrela.estados_explorados < bfs.estados_explorados
+    assert Solver.validar_rota(cenario, ["A", *aestrela.acoes]).ok
+
+
+@pytest.mark.parametrize("secoes", CENARIOS_DO_MAPA, ids=str)
+def test_estimativa_nunca_supera_o_custo_real(secoes):
+    """Heurística admissível: para cada estado que a BFS descobre, a estimativa não passa do custo
+    real até o destino (calculado por outra BFS a partir dele; sem rota, qualquer valor serve)."""
+    from urna.game.solver import Cenario
+
+    cenario = Cenario.pelas_secoes(secoes)
+    problema = cenario.problema()
+    for no in BuscaEmLargura().executar(problema).arvore:
+        real = BuscaEmLargura().executar(ProblemaDoMapa(problema.regras, no.estado, DESTINO))
+        if real.encontrou:
+            assert problema.estimativa(no.estado) <= real.custo
+
+
+def test_estimativa_conta_os_laudos_pendentes():
+    regras = RegrasDeMovimento(mapa_fase5([1]))
+    problema = ProblemaDoMapa(regras, Estado(ORIGEM, frozenset(), 10), DESTINO)
+    sem_laudo = problema.estimativa(Estado("RL", frozenset(), 5))
+    com_laudo = problema.estimativa(Estado("RL", frozenset({laudo(1)}), 5))
+    assert com_laudo == 1  # RL é vizinho de F
+    assert sem_laudo == 3 + 4  # RL → S1 (3 canais) e S1 → F (4 canais)
+    assert problema.estimativa(Estado(DESTINO, frozenset({laudo(1)}), 5)) == 0
+
+
+def test_sem_estimativa_o_a_estrela_acha_caminho_minimo_no_grafo(pequeno):
+    r = BuscaAEstrela().executar(ProblemaNoGrafo(pequeno, "A", "F"))
+    assert r.custo == BuscaEmLargura().executar(ProblemaNoGrafo(pequeno, "A", "F")).custo

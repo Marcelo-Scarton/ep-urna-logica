@@ -298,7 +298,8 @@ class JogadorAutomatico:
     def _percorrer(self, fase: FaseAutomatica, cenario: Cenario, mover) -> None:
         comparacao = Solver().resolver(cenario)
         self.comparacoes.append(comparacao)
-        fase.buscas += [("BFS no mapa", comparacao.bfs), ("DFS no mapa", comparacao.dfs)]
+        fase.buscas += [("BFS no mapa", comparacao.bfs), ("DFS no mapa", comparacao.dfs),
+                        ("A* no mapa (comparação)", comparacao.aestrela)]
         if not comparacao.bfs.encontrou:
             fase.acoes.append("O solver não encontrou rota válida.")
             return

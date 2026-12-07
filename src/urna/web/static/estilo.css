@@ -532,6 +532,22 @@ select.velocidade { min-height: 40px; }
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .arvore-busca .no-busca.novo, .arvore-busca .ligacao.nova { animation: none; } }
 
+/* --- Editor de mapas (bônus) ------------------------------------------------------------------ */
+
+.layout-editor { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin: 1rem 0; }
+.layout-editor > .painel h2 { margin-top: 0; }
+.layout-editor .lateral { display: grid; gap: 1rem; }
+.layout-editor .lateral .painel { margin: 0; }
+.layout-editor .lateral h3 { margin-top: 0; }
+@media (max-width: 900px) { .layout-editor { grid-template-columns: minmax(0, 1fr); } }
+.layout-editor > *, .layout-editor .lateral > * { min-width: 0; }
+.layout-editor input[name=nome] { width: 100%; box-sizing: border-box; }
+.problemas { margin: .4rem 0 0; color: var(--erro); }
+.lista-canais { list-style: none; padding: 0; margin: 0 0 .6rem; display: flex; flex-wrap: wrap; gap: .3rem .5rem; }
+.lista-canais li { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--borda); border-radius: var(--raio); padding: 0 0 0 .5rem; background: var(--superficie-2); }
+.lista-canais .acao button { min-height: 28px; padding: .1rem .5rem; }
+textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: .85rem; padding: .5rem; border: 1px solid var(--borda-forte); border-radius: var(--raio); margin: .5rem 0; }
+
 /* --- Fase 4: montagem da chave com prévia; legenda dos nós ----------------------------------- */
 
 .layout-chave { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin: 1rem 0; }

@@ -372,8 +372,11 @@ def resultado_mapa(jogada: JogadaMapa | None):
 # --- Solver ------------------------------------------------------------------------------------
 
 
+FRONTEIRA_DA_BUSCA = {"bfs": "fila", "dfs": "profundidade", "a*": "fila de prioridade"}
+
+
 def tabela_solver(comparacao: ComparacaoSolver):
-    """Métricas de BFS e DFS (RF10), em ordem de estados explorados (Merge Sort)."""
+    """Métricas de BFS, DFS e A* (RF10), em ordem de estados explorados (Merge Sort)."""
     linhas = []
     for r in comparacao.por_estados_explorados():
         linhas.append((
@@ -382,7 +385,7 @@ def tabela_solver(comparacao: ComparacaoSolver):
             " → ".join([comparacao.cenario.inicial.posicao, *r.acoes]) if r.encontrou else "—",
             r.custo if r.encontrou else "—",
             r.estados_explorados,
-            f"{r.max_fronteira} ({'fila' if r.algoritmo == 'bfs' else 'profundidade'})",
+            f"{r.max_fronteira} ({FRONTEIRA_DA_BUSCA[r.algoritmo]})",
             f"{r.tempo_ms:.2f} ms",
             r.altura_avl,
             r.rotacoes,

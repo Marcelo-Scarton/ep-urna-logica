@@ -6,6 +6,7 @@ import uuid
 
 from fasthtml.common import H1, A, P
 
+from urna.game.editor import EditorDeMapas
 from urna.game.jogo import Jogo
 from urna.web.componentes import iris, pagina, titulo_da_fase
 
@@ -33,6 +34,27 @@ class RepositorioDeJogos:
 
 
 jogos = RepositorioDeJogos()
+
+
+class RepositorioDeEditores:
+    """Um editor de mapas por sessão, em memória, separado da partida (bônus, seção 18)."""
+
+    CHAVE_SESSAO = "id_editor"
+
+    def __init__(self) -> None:
+        self._editores: dict[str, EditorDeMapas] = {}
+
+    def obter(self, session: dict) -> EditorDeMapas:
+        """O editor da sessão; na primeira vez, um novo com o modelo da Fase 3."""
+        id_editor = session.get(self.CHAVE_SESSAO)
+        if id_editor not in self._editores:
+            id_editor = uuid.uuid4().hex
+            session[self.CHAVE_SESSAO] = id_editor
+            self._editores[id_editor] = EditorDeMapas()
+        return self._editores[id_editor]
+
+
+editores = RepositorioDeEditores()
 
 
 def sem_partida():

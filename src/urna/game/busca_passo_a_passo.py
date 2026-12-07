@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from urna.core.busca import (
+    BuscaAEstrela,
     BuscaEmLargura,
     BuscaEmProfundidade,
     NoDeBusca,
@@ -17,7 +18,7 @@ from urna.core.busca import (
 )
 from urna.game.solver import Cenario
 
-BUSCAS = {"bfs": BuscaEmLargura, "dfs": BuscaEmProfundidade}
+BUSCAS = {"bfs": BuscaEmLargura, "dfs": BuscaEmProfundidade, "aestrela": BuscaAEstrela}
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ class QuadroDaBusca:
     arvore: list[NoDeBusca]  # nós descobertos até aqui, na ordem de descoberta
     novos: list[NoDeBusca]  # descobertos neste passo
     atual: NoDeBusca | None  # expandido neste passo
-    fronteira: list[Any]  # BFS: a fila (frente primeiro); DFS: o caminho da raiz até o atual
+    fronteira: list[Any]  # BFS: a fila (frente primeiro); DFS: o caminho até o atual; A*: em ordem de nota
     solucao: list[NoDeBusca]  # caminho da solução, só no último passo
 
     @property
@@ -46,7 +47,12 @@ class BuscaPassoAPasso:
             raise ValueError(f"Algoritmo desconhecido: {algoritmo!r}.")
         self.cenario = cenario
         self.algoritmo = algoritmo
-        self.resultado: ResultadoExploracao = BUSCAS[algoritmo](registrar_passos=True).executar(cenario.problema())
+        self.problema = cenario.problema()
+        self.resultado: ResultadoExploracao = BUSCAS[algoritmo](registrar_passos=True).executar(self.problema)
+
+    def nota(self, estado) -> tuple[int, float]:
+        """(g, h) do A*: créditos já gastos e a estimativa do que falta."""
+        return self.cenario.inicial.creditos - estado.creditos, self.problema.estimativa(estado)
 
     @property
     def total(self) -> int:

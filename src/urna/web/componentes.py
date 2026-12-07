@@ -24,6 +24,7 @@ MENU = (
     ("resolver", "Resolver", "/resolver"),
     ("resultados", "Resultados", "/resultados"),
     ("instrucoes", "Instruções", "/instrucoes"),
+    ("editor", "Editor", "/editor"),
 )
 
 # --- Página, menu superior e barra da partida -------------------------------------------------------

@@ -176,4 +176,5 @@ custo como atributo (valor 1), para permitir custo variável no futuro sem reest
   (checklist da seção 19 do enunciado). Itens como níveis de dificuldade, geração procedural e
   visualização animada ficam fora do escopo. *Revisto em 07/12/2026, depois dos requisitos
   obrigatórios: entrou a visualização animada das estruturas (bônus da seção 18), dentro das
-  próprias fases; ver `04-interface.md`.*
+  próprias fases; ver `04-interface.md`. Depois, também a heurística A\* com fila de
+  prioridade e o editor de mapas, este fora da campanha.*

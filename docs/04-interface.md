@@ -28,16 +28,17 @@ e reinício; a narrativa deve ajudar a entender as regras.
 | `web/sessao.py` | Uma partida em memória por sessão; acesso às fases (campanha sem volta). |
 | `web/componentes.py` | Página, menu superior, barra da partida (analista, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
 | `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem com as estruturas animadas (2 e 5), mapa (3 e 5) e tabela do solver (5 e Resolver). |
-| `web/mapa_svg.py` | Desenho do mapa. |
+| `web/mapa_svg.py` | Desenho do mapa: posições fixas nos mapas do jogo e em camadas (distância a partir da partida) nos mapas do editor. |
 | `web/avl_svg.py` | Desenho da árvore AVL do cofre (Fase 4), com destaques por passo e caminho de consulta. |
 | `web/busca_svg.py` | Desenho da árvore de busca (deitada, raiz à esquerda) até um passo, com o nó expandido, os novos, a fronteira e o caminho da solução. |
-| `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
-| `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções; busca passo a passo (rota `/busca`). |
+| `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS × A*. |
+| `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções; busca passo a passo (rota `/busca`); editor de mapas (rotas `/editor/…`). |
 
 ## 3. Telas
 
 - **Início (RF01)**: apresentação do jogo (história em um parágrafo, as cinco fases e como funciona) e chamada principal para Começar ou Continuar a partida. A abertura completa da ÍRIS fica só em Nova partida, para não repetir a história. O menu superior dá acesso a Jogar, Resolver, Resultados, Instruções e Sair.
 - **Nova partida**: abertura da ÍRIS terminando no próximo passo (começar pela Fase 1) e codinome opcional, com a explicação de para que serve e do valor padrão. Com uma partida em andamento, um aviso diz em que fase ela está e que será descartada; o botão vira "Começar nova partida", pede confirmação, e há um botão "Continuar na Fase n". A seed não aparece para o jogador: é fixa (42) dentro do jogo, para os dados serem reproduzíveis nos testes e no relatório.
+- **Editor (bônus, seção 18)**: monta mapas novos sem alterar o código, a partir de um modelo (Fase 3, Fase 5 ou mínimo). À esquerda, o mapa desenhado e o diagnóstico (problemas de estrutura, falta de créditos, destino inalcançável ou "mapa com solução"); à direita, partida, chegada e créditos, a tabela de sistemas e os canais. Abaixo, a tabela BFS × DFS × A*, "Testar o mapa" (área de testes com o mapa clicável, como na Fase 3) e salvar ou carregar em JSON. Não mexe na partida.
 - **Barra da partida (RF02)**: analista, progresso dos cinco selos (fase atual em destaque) e "Reiniciar fase", com confirmação.
 - **Sair**: confirma antes de encerrar a partida.
 - **Fase 1**: tabela do lote, critério (até 3 campos) e algoritmo; métricas, V1, V2 e dica de
@@ -63,8 +64,9 @@ e reinício; a narrativa deve ajudar a entender as regras.
   busca é destacado na árvore. Um quadro "Objetivo da fase" marca as duas exigências do selo.
 - **Fase 5**: escolha do lote por cartões (registros com alerta, laudos a coletar, rota mínima e
   nível de desafio); trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
-  relatório tem as seis seções, a tabela BFS × DFS, a busca passo a passo e o veredito C1–C6.
-- **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS ou DFS; "Próximo passo", "+10
+  relatório tem as seis seções, a tabela BFS × DFS × A*, a busca passo a passo e o veredito C1–C6.
+- **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS, DFS ou A* (fila de prioridade com a
+  nota f = g + h de cada situação); "Próximo passo", "+10
   passos", "Executar tudo" e "Recomeçar"; a árvore de busca cresce a cada passo (expandida, novas,
   na fronteira e, no fim, a solução), ao lado da fila da BFS ou da pilha da recursão da DFS, com uma
   frase dizendo o que aconteceu no passo.
@@ -72,7 +74,7 @@ e reinício; a narrativa deve ajudar a entender as regras.
   Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das
   cinco fases (estratégia, estados explorados, tempo, selo; cada fase é um link para o seu
   quadro), um quadro por fase sempre visível (selo, como resolveu e a lista numerada de jogadas com
-  a resposta do jogo), a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
+  a resposta do jogo), a comparação BFS × DFS × A* nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
   relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
 - **Instruções**: objetivo, resumo de cada fase e regras gerais.
