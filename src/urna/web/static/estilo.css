@@ -451,6 +451,83 @@ select:disabled { background: var(--superficie-2); color: var(--apagado); cursor
 @keyframes surgir { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .avl .no-avl.novo { animation: none; } }
 
+/* --- Estruturas animadas (Fases 2 e 5): fila, pilha e listas ligadas redesenhadas a cada ação -- */
+
+.estrutura.animada { align-items: flex-end; }
+.estrutura.pilha { flex-direction: column; align-items: stretch; }
+.estrutura.animada .item { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; }
+.estrutura.pilha .item { align-items: stretch; }
+.estrutura.animada .marcador { font-family: var(--mono); font-size: .7rem; color: var(--primaria); font-weight: 600; letter-spacing: .03em; }
+.estrutura.animada .seta, .estrutura.animada .nulo { padding-bottom: .35rem; }
+.estrutura .nulo { font-family: var(--mono); color: var(--apagado); }
+.item.chegou .cartao { box-shadow: 0 0 0 2px var(--sucesso); background: var(--sucesso-fundo); }
+.item.chegou { animation: surgir .5s ease-out; }
+.item.saindo { overflow: hidden; white-space: nowrap; pointer-events: none; }
+.item.saindo .marcador { color: var(--apagado); }
+.item.saindo .cartao { border-style: dashed; color: var(--apagado); background: var(--superficie-2); }
+/* a que saiu encolhe até sumir; as outras andam uma posição para ocupar o lugar */
+.fila .item.saindo, .lista .item.saindo { animation: sair-de-lado 1.1s ease-in .35s forwards; }
+.pilha .item.saindo { animation: sair-por-cima 1.1s ease-in .35s forwards; }
+.fila .item.saindo + .seta, .lista .seta:has(+ .item.saindo) { animation: apagar .6s ease-in .5s forwards; }
+@keyframes sair-de-lado { from { max-width: 24rem; opacity: .9; } to { max-width: 0; opacity: 0; margin-right: -.45rem; } }
+@keyframes sair-por-cima { from { max-height: 4rem; opacity: .9; } to { max-height: 0; opacity: 0; margin-top: -.45rem; } }
+@keyframes apagar { to { opacity: 0; font-size: 0; padding: 0; } }
+.legenda-estruturas { padding: .6rem .9rem; }
+.legenda-estruturas .legenda-avl { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 0 0 .4rem; }
+.operacao { margin: 0; font-size: .9rem; }
+.amostra-estrutura {
+  display: inline-block; min-width: 6.2rem; text-align: center; font-size: .78rem; padding: .05rem .4rem;
+  border-radius: 3px; border: 1px solid var(--borda); border-left: 3px solid var(--borda-forte); background: var(--superficie);
+}
+.amostra-estrutura.chegou { box-shadow: 0 0 0 2px var(--sucesso); background: var(--sucesso-fundo); }
+.amostra-estrutura.saindo { border-style: dashed; color: var(--apagado); background: var(--superficie-2); }
+.amostra-estrutura.frente { box-shadow: 0 0 0 2px var(--primaria); background: var(--primaria-clara); }
+@media (prefers-reduced-motion: reduce) {
+  .item.chegou { animation: none; }
+  .item.saindo, .item.saindo + .seta, .lista .seta:has(+ .item.saindo) { animation: none; display: none; }
+}
+
+/* --- Busca passo a passo (relatório da Fase 5 e Resolver): árvore de busca, fila e pilha ------- */
+
+.visualizador-busca { margin: 1rem 0; }
+.visualizador-busca h3 { margin-top: 0; }
+.alternador { display: inline-flex; }
+.alternador .botao { border-radius: 0; }
+.alternador .botao:first-child { border-radius: var(--raio) 0 0 var(--raio); }
+.alternador .botao:last-child { border-radius: 0 var(--raio) var(--raio) 0; margin-left: -1px; }
+.alternador .botao.escolhido { background: var(--primaria-clara); border-color: var(--primaria); color: var(--primaria-escura); font-weight: 700; }
+.fronteira-busca { flex: 1 1 420px; min-width: 0; }
+.fronteira-busca h3 { font-size: .95rem; margin: 0 0 .3rem; }
+.fronteira-busca .estrutura { max-height: 9.5rem; overflow-y: auto; }
+.fronteira-busca .estrutura.pilha { flex-wrap: nowrap; }
+.cartao.estado { font-family: var(--mono); font-size: .78rem; padding: .1rem .45rem; border-left-color: var(--primaria); }
+.narracao { margin: .4rem 0 .6rem; }
+.arvore-rolavel { max-height: 34rem; overflow: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-2); }
+.arvore-busca { display: block; }
+.arvore-busca .ligacao { stroke: #c4ccd7; stroke-width: 1.4; }
+.arvore-busca .ligacao.nova { stroke: var(--sucesso); stroke-width: 2; animation: aparecer .5s ease-out; }
+.arvore-busca .ligacao.solucao { stroke: var(--primaria); stroke-width: 3; }
+.arvore-busca .no-busca rect { fill: var(--superficie); stroke: var(--borda-forte); stroke-width: 1.3; }
+.arvore-busca .posicao { fill: var(--texto); font-family: var(--mono); font-size: 11px; font-weight: 700; text-anchor: middle; }
+.arvore-busca .detalhe { fill: var(--apagado); font-family: var(--mono); font-size: 8.5px; text-anchor: middle; }
+.arvore-busca .no-busca.novo rect { fill: var(--sucesso-fundo); stroke: var(--sucesso); stroke-width: 2; }
+.arvore-busca .no-busca.novo { animation: surgir .5s ease-out; transform-box: fill-box; transform-origin: center; }
+.arvore-busca .no-busca.fronteira rect { stroke: var(--alerta-borda); stroke-dasharray: 4 3; stroke-width: 2; }
+.arvore-busca .no-busca.atual rect { fill: var(--primaria); stroke: var(--primaria-escura); stroke-width: 2; }
+.arvore-busca .no-busca.atual text { fill: #fff; }
+.arvore-busca .no-busca.solucao rect { fill: var(--primaria-clara); stroke: var(--primaria); stroke-width: 2.5; stroke-dasharray: none; }
+.arvore-busca .no-busca.atual.solucao rect { fill: var(--primaria); }
+.amostra-busca {
+  display: inline-block; min-width: 6.6rem; text-align: center; font-family: var(--mono); font-size: .78rem;
+  padding: .05rem .4rem; border-radius: var(--raio); border: 1.5px solid var(--borda-forte); background: var(--superficie);
+}
+.amostra-busca.atual { background: var(--primaria); border-color: var(--primaria-escura); color: #fff; }
+.amostra-busca.novo { background: var(--sucesso-fundo); border-color: var(--sucesso); color: var(--sucesso); }
+.amostra-busca.fronteira { border-style: dashed; border-color: var(--alerta-borda); color: var(--alerta); }
+.amostra-busca.solucao { background: var(--primaria-clara); border-color: var(--primaria); color: var(--primaria-escura); border-width: 2.5px; }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .arvore-busca .no-busca.novo, .arvore-busca .ligacao.nova { animation: none; } }
+
 /* --- Fase 4: montagem da chave com prévia; legenda dos nós ----------------------------------- */
 
 .layout-chave { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin: 1rem 0; }

@@ -296,8 +296,9 @@ def test_resolver_mostra_as_jogadas_sem_precisar_expandir(cliente):
         assert f'id="fase-auto-{numero}"' in texto and f'href="#fase-auto-{numero}"' in texto
     assert 'class="lista-jogadas"' in texto and "Como resolvi:" in texto
     # o que continua recolhido diz o que há dentro
-    assert texto.count('class="expansivel"') >= 9  # buscas das 5 fases + 4 árvores de busca
-    assert "estados descobertos" in texto
+    assert texto.count('class="expansivel"') >= 5  # as buscas de cada fase
+    # a árvore de busca de cada mapa, passo a passo (bônus)
+    assert 'id="busca-fase3"' in texto and texto.count('class="painel visualizador-busca"') == 2
 
 
 def test_nova_partida_explica_o_codinome_e_o_proximo_passo(cliente):
@@ -313,3 +314,40 @@ def test_nova_partida_avisa_e_confirma_quando_ha_partida_em_andamento(cliente):
     assert "partida em andamento, na Fase 1" in texto and "descarta essa partida" in texto
     assert "hx-confirm" in texto and "Começar nova partida" in texto
     assert 'href="/jogar"' in texto and "Continuar na Fase 1" in texto
+
+
+# --- Bônus: estruturas animadas (seção 18) ----------------------------------------------------
+
+
+def test_triagem_destaca_a_movimentacao_e_a_operacao(cliente):
+    nova_partida(cliente)
+    cliente.post("/fase1/ordenar", data=AUDITORIA)
+    cliente.post("/avancar")
+    texto = cliente.post("/fase2/acao", data={"acao": "guardar_na_pilha"}).text
+    assert "fila.dequeue() → pilha.push(E1)" in texto
+    assert texto.count('class="item saindo"') == 1 and texto.count('item chegou') == 1
+    texto = cliente.post("/fase2/acao", data={"acao": "desfazer"}).text
+    assert "historico.pop() → pilha.pop()" in texto and "E1 na frente" in texto
+    assert "cabeça" not in texto  # listas vazias
+    cliente.post("/fase2/acao", data={"acao": "guardar_na_pilha"})
+    texto = cliente.post("/fase2/acao", data={"acao": "aceitar_da_fila"}).text
+    assert "custódia.inserir_fim(E2)" in texto and "cabeça / cauda" in texto
+
+
+def test_busca_passo_a_passo_por_htmx(cliente):
+    cabecalho = {"HX-Request": "true"}
+    inicio = cliente.get("/busca?secoes=&algoritmo=bfs&passo=0", headers=cabecalho).text
+    assert "começa com a situação inicial" in inicio and "<html" not in inicio
+    assert 'hx-get="/busca?secoes=&amp;algoritmo=bfs&amp;passo=1"' in inicio
+    passo = cliente.get("/busca?secoes=&algoritmo=bfs&passo=1", headers=cabecalho).text
+    assert "Passo 1: a BFS tira (A" in passo and "no-busca atual" in passo and "Fila (frente → fim)" in passo
+    final = cliente.get("/busca?secoes=1,4&algoritmo=dfs&passo=9999", headers=cabecalho).text
+    assert "Chegou ao Centro de Validação" in final and "Pilha da recursão" in final
+    assert "solucao" in final and "Próximo passo" not in final and "Recomeçar" in final
+
+
+def test_busca_passo_a_passo_sem_javascript_e_parametros_invalidos(cliente):
+    pagina_inteira = cliente.get("/busca?secoes=1&algoritmo=dfs&passo=2").text
+    assert "<html" in pagina_inteira and "Passo 2: a DFS entra em" in pagina_inteira
+    assert "Cenário inválido" in cliente.get("/busca?secoes=x", headers={"HX-Request": "true"}).text
+    assert "BFS tira" in cliente.get("/busca?algoritmo=zzz&passo=1", headers={"HX-Request": "true"}).text

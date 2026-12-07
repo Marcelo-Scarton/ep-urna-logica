@@ -33,7 +33,8 @@ from urna.web.narrativa import (
     POR_QUE_BFS_E_DFS,
     TITULOS_DAS_FASES,
 )
-from urna.web.paineis import arvores_de_busca, tabela, tabela_solver
+from urna.web.paineis import tabela, tabela_solver
+from urna.web.telas.busca import visualizador_de_busca
 from urna.web.sessao import jogos
 from urna.web.telas.fase5 import relatorio
 
@@ -80,7 +81,7 @@ def resultado_automatico(partida: PartidaAutomatica):
         P("O mapa da Fase 3 (8 sistemas) e o da Fase 5 (12 sistemas, com laudos exigidos) têm tamanho e "
           "dificuldade diferentes. Nas duas fases joguei a rota da BFS, que é a mais curta.", cls="apagado"),
         *[comparacao_no_mapa(c) for c in partida.comparacoes],
-        relatorio(relatorio_final, partida.jogo.fase5.selo) if relatorio_final else "",
+        relatorio(relatorio_final, partida.jogo.fase5.selo, com_busca=False) if relatorio_final else "",
     )
 
 
@@ -109,7 +110,7 @@ def comparacao_no_mapa(comparacao):
         H3(cenario.nome),
         P(f"Créditos: {cenario.inicial.creditos} · exigências do destino: {exigidas}", cls="apagado"),
         tabela_solver(comparacao),
-        arvores_de_busca(comparacao),
+        visualizador_de_busca(cenario),
     )
 
 

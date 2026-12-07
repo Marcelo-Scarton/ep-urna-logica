@@ -30,6 +30,7 @@ from urna.game.fase4 import Comparacao, ConsultaAoCofre, Fase4
 from urna.game.jogo import Jogo
 from urna.game.navegacao import NavegacaoNoMapa
 from urna.web.avl_svg import desenhar_avl, rotulo_balanceamento, rotulo_curto
+from urna.web.telas.busca import estrutura, item
 from urna.web.componentes import (
     acao,
     expansivel,
@@ -261,12 +262,14 @@ def passo(p: PassoDeBusca, k: int, fase: Fase4):
     for g in p.gerados:
         linhas.append((g.no.acao, formatar_estado(g.no.estado), formatar_chave(g.chave), g.classificacao.value))
         classes.append("destaque" if g.classificacao is Classificacao.COLISAO else "")
-    fila = " | ".join(formatar_estado(e) for e in p.fronteira) or "vazia"
+    novos = {g.no.estado for g in p.gerados if g.classificacao is Classificacao.NOVO}
+    fila = [item(e, "frente" if i == 0 else "", chegou=e in novos) for i, e in enumerate(p.fronteira)]
+    fila.insert(0, item(p.no.estado, "saiu", saindo=True))
     return Div(
         H3(f"Passo {k}: a ÍRIS está {onde_esta(fase, p.no.estado)} e tenta ir a cada vizinho"),
         tabela(("Vai para", "Situação nova", "Chave", "Resposta do cofre"), linhas, classes) if linhas
         else P("Nenhum movimento possível a partir daqui.", cls="apagado"),
-        P(Span("Na fila para os próximos passos: ", cls="apagado"), Span(fila, cls="mono")),
+        Div(H3("A fila da BFS (frente → fim)"), estrutura(fila, "fila"), cls="fronteira-busca"),
     )
 
 

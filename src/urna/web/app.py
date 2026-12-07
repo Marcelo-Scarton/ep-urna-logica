@@ -1,7 +1,8 @@
 """Aplicação web (FastHTML): monta o app e registra as rotas de cada tela.
 
 * Sem CDN: o htmx é servido de ``static/`` (cópia da versão 2.0.7), e o estilo é um CSS local.
-* Sem JavaScript próprio: os formulários funcionam também sem htmx.
+* Sem JavaScript próprio: os formulários funcionam também sem htmx. A única exceção é uma linha
+  que rola a caixa da árvore de busca até o nó atual (``telas/busca.py``).
 * As regras ficam em ``urna.game`` e ``urna.core``; aqui só há apresentação.
 """
 
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from fasthtml.common import Link, Meta, Script, fast_app
 
-from urna.web.telas import consultas, fase4, fase5, fases_1_a_3, menu
+from urna.web.telas import busca, consultas, fase4, fase5, fases_1_a_3, menu
 
 ESTATICOS = Path(__file__).parent / "static"
 
@@ -35,5 +36,5 @@ app, rt = fast_app(
     htmlkw={"lang": "pt-BR"},
 )
 
-for tela in (menu, fases_1_a_3, fase4, fase5, consultas):
+for tela in (menu, fases_1_a_3, fase4, fase5, consultas, busca):
     tela.rotas.to_app(app)

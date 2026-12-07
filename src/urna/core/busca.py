@@ -141,11 +141,17 @@ class Geracao:
 
 @dataclass
 class PassoDeBusca:
-    """Uma expansão: o nó retirado da fronteira, o que ele gerou e a fronteira em seguida."""
+    """Uma expansão: o nó retirado da fronteira, o que ele gerou e a fronteira em seguida.
+
+    ``descobertos``: tamanho da árvore de busca ao fim do passo (antes da próxima expansão); a
+    árvore até o passo é ``arvore[:descobertos]``. Na DFS, um filho descoberto ao voltar
+    (backtracking) conta no passo anterior à sua expansão.
+    """
 
     no: NoDeBusca
     gerados: list[Geracao] = field(default_factory=list)
     fronteira: list[Any] = field(default_factory=list)
+    descobertos: int = 0
 
 
 @dataclass
@@ -218,6 +224,7 @@ class Busca(ABC):
         raiz = NoDeBusca(problema.inicial)
         self._descobrir(raiz, passo=None)
         final = self._buscar(raiz)
+        self._fechar_passo()
         self._resultado.tempo_ms = (time.perf_counter() - inicio) * 1000
 
         if final is not None:
@@ -234,9 +241,15 @@ class Busca(ABC):
         self._resultado.ordem_visita.append(no.estado)
         if not self.registrar_passos:
             return None
+        self._fechar_passo()
         passo = PassoDeBusca(no)
         self._resultado.passos.append(passo)
         return passo
+
+    def _fechar_passo(self) -> None:
+        """Anota no passo mais recente quantos nós a árvore tem ao terminá-lo."""
+        if self._resultado.passos:
+            self._resultado.passos[-1].descobertos = len(self._resultado.arvore)
 
     def _descobrir(self, no: NoDeBusca, passo: PassoDeBusca | None) -> bool:
         """Registra o estado no cofre; ``True`` só se ele for novo (repetidos e colisões são
@@ -270,6 +283,8 @@ class BuscaEmLargura(Busca):
                 no = fila.dequeue()
                 passo = self._expandir(no)
                 if self._problema.objetivo(no.estado):
+                    if passo is not None:
+                        passo.fronteira = [n.estado for n in fila]
                     return no
                 for acao, sucessor in self._problema.sucessores(no.estado):
                     filho = no.filho(acao, sucessor)

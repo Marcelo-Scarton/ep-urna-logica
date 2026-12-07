@@ -6,7 +6,7 @@ import pytest
 
 from urna.core.evidencia import Evidencia
 from urna.game.fase2 import Fase2, evidencias_da_fase2
-from urna.game.triagem import RegrasDeCustodia, Triagem
+from urna.game.triagem import Destino, Origem, RegrasDeCustodia, Triagem
 
 SOLUCAO = [
     "guardar_na_pilha",  # E1 espera
@@ -178,3 +178,26 @@ def test_custodia_esperada_e_calculada_pelas_regras_a_partir_das_evidencias():
     assert [e.id_evidencia for e in triagem.custodia_esperada] == ["E2", "E4", "E1", "E6"]
     invertidas = [replace(e, assinatura_valida=not e.assinatura_valida) for e in evidencias_da_fase2()]
     assert [e.id_evidencia for e in Triagem(invertidas).custodia_esperada] == ["E3", "E5"]
+
+
+# --- Movimentação exposta para a interface (bônus: estruturas animadas) ----------------------
+
+
+def test_jogada_aceita_informa_a_movimentacao():
+    fase = Fase2()
+    jogada = fase.executar("guardar_na_pilha")
+    mov = jogada.movimentacao
+    assert (mov.evidencia.id_evidencia, mov.origem, mov.destino) == ("E1", Origem.FILA, Destino.PILHA)
+    assert not jogada.desfeita
+
+
+def test_desfazer_informa_a_movimentacao_revertida():
+    fase = Fase2()
+    fase.executar("guardar_na_pilha")
+    jogada = fase.executar("desfazer")
+    assert jogada.desfeita and jogada.movimentacao.evidencia.id_evidencia == "E1"
+
+
+def test_recusa_nao_tem_movimentacao():
+    jogada = Fase2().executar("aceitar_da_pilha")
+    assert not jogada.acao and jogada.movimentacao is None

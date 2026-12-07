@@ -70,7 +70,7 @@ def tela_fase2(jogo: Jogo, jogada=None):
         titulo_da_fase(2),
         iris(*ABERTURAS_DAS_FASES[2]),
         resultado_triagem(jogada),
-        painel_triagem(jogo.fase2.triagem, "/fase2/acao"),
+        painel_triagem(jogo.fase2.triagem, "/fase2/acao", jogada),
         selo_ou_nada(jogo, 2),
         jogo=jogo,
     )

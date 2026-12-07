@@ -3,10 +3,12 @@ triagem (Fases 2 e 5), mapa (Fases 3 e 5) e solver (Fase 5 e menu "Resolver").""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from fasthtml.common import (
     H3,
     Button,
-    Details,
+    Code,
     Div,
     Label,
     Li,
@@ -14,7 +16,6 @@ from fasthtml.common import (
     P,
     Select,
     Span,
-    Summary,
     Table,
     Tbody,
     Td,
@@ -24,18 +25,15 @@ from fasthtml.common import (
     Ul,
 )
 
-from urna.core.busca import NoDeBusca, ResultadoExploracao
 from urna.core.evidencia import Evidencia
 from urna.core.ordenacao import ORDENADORES
 from urna.core.registro import Registro, Status
 from urna.game.navegacao import JogadaMapa, NavegacaoNoMapa
 from urna.game.organizacao import JogadaOrdenacao, OrganizadorDeLote
 from urna.game.solver import ComparacaoSolver
-from urna.game.triagem import JogadaTriagem, Triagem
+from urna.game.triagem import Destino, JogadaTriagem, Origem, Triagem
 from urna.web.componentes import (
     acao,
-    expansivel,
-    formatar_estado,
     formatar_pistas,
     formulario,
     mensagem,
@@ -170,16 +168,111 @@ def custodia_esperada(triagem: Triagem):
     )
 
 
-def painel_triagem(triagem: Triagem, url: str):
+# Onde cada estrutura aparece no painel: a movimentação diz de onde a evidência saiu e onde entrou.
+LUGAR_DA_ORIGEM = {Origem.FILA: "fila", Origem.PILHA: "pilha"}
+LUGAR_DO_DESTINO = {Destino.CUSTODIA: "custodia", Destino.PILHA: "pilha", Destino.QUARENTENA: "quarentena"}
+NOME_NO_CODIGO = {"fila": "fila", "pilha": "pilha", "custodia": "custódia", "quarentena": "quarentena"}
+
+LEGENDA_ESTRUTURAS = (
+    ("chegou", "entrou agora", "a evidência que acabou de chegar a esta estrutura"),
+    ("saindo", "saiu", "a evidência que acabou de sair; as demais andam uma posição"),
+    ("frente", "frente / topo", "a próxima a sair da fila ou da pilha"),
+)
+
+
+@dataclass(frozen=True)
+class EfeitoDaJogada:
+    """O que destacar após uma ação: a evidência que saiu de um lugar e entrou em outro."""
+
+    evidencia: Evidencia | None = None
+    saiu_de: str = ""
+    entrou_em: str = ""
+    operacao: str = ""
+
+    @classmethod
+    def da(cls, jogada: JogadaTriagem | None) -> EfeitoDaJogada:
+        mov = jogada.movimentacao if jogada is not None else None
+        if mov is None:
+            return cls()
+        origem, destino = LUGAR_DA_ORIGEM[mov.origem], LUGAR_DO_DESTINO[mov.destino]
+        id_ = mov.evidencia.id_evidencia
+        if jogada.desfeita:
+            remover = "pilha.pop()" if destino == "pilha" else f"{NOME_NO_CODIGO[destino]}.remover_fim()"
+            devolver = (f"pilha.push({id_})" if origem == "pilha"
+                        else f"fila refeita com {id_} na frente (a fila só insere no fim)")
+            return cls(mov.evidencia, destino, origem, f"historico.pop() → {remover} → {devolver}")
+        tirar = "fila.dequeue()" if origem == "fila" else "pilha.pop()"
+        por = f"pilha.push({id_})" if destino == "pilha" else f"{NOME_NO_CODIGO[destino]}.inserir_fim({id_})"
+        return cls(mov.evidencia, origem, destino, f"{tirar} → {por}")
+
+    def chegou(self, lugar: str, evidencia: Evidencia) -> bool:
+        return lugar == self.entrou_em and evidencia == self.evidencia
+
+    def saida(self, lugar: str) -> Evidencia | None:
+        return self.evidencia if lugar == self.saiu_de else None
+
+
+def estrutura_animada(lugar: str, evidencias: list[Evidencia], efeito: EfeitoDaJogada):
+    """Fila (horizontal, frente à esquerda), pilha (vertical, topo em cima) ou lista duplamente
+    ligada (nós ligados por ⇄, cabeça e cauda, ∅ nas pontas). A evidência que chegou surge em
+    destaque; a que saiu aparece no lugar de onde saiu e encolhe, e as outras andam uma posição."""
+    linear = lugar in ("fila", "pilha")
+    itens = []
+    for i, e in enumerate(evidencias):
+        marcador = ""
+        if linear and i == 0:
+            marcador = "frente" if lugar == "fila" else "topo"
+        elif not linear and (i == 0 or i == len(evidencias) - 1):
+            marcador = " / ".join(m for m, sim in (("cabeça", i == 0), ("cauda", i == len(evidencias) - 1)) if sim)
+        cartao_ft = cartao(e, frente=linear and i == 0)
+        classes = "item" + (" chegou" if efeito.chegou(lugar, e) else "")
+        itens.append(Div(Span(marcador, cls="marcador") if marcador else "", cartao_ft, cls=classes))
+    saida = efeito.saida(lugar)
+    if saida is not None:
+        fantasma = Div(Span("saiu", cls="marcador"), cartao(saida), cls="item saindo", aria_hidden="true")
+        # fila e pilha perdem o item da frente/topo; a lista, no Desfazer, perde a cauda
+        itens.insert(0 if linear else len(itens), fantasma)
+    if not evidencias and saida is None:
+        return Span("vazia", cls="vazio")
+    if lugar == "pilha":
+        return Div(*itens, cls="estrutura animada pilha")
+    if lugar == "fila":
+        return Div(*_intercalar(itens, Span("←", cls="seta")), cls="estrutura animada fila")
+    nulo = Span("∅", cls="nulo", title="ponteiro vazio")
+    return Div(nulo, Span("⇄", cls="seta"), *_intercalar(itens, Span("⇄", cls="seta", title="próximo / anterior")),
+               Span("⇄", cls="seta"), nulo, cls="estrutura animada lista")
+
+
+def _intercalar(itens, separador):
+    resultado = []
+    for i, item in enumerate(itens):
+        if i:
+            resultado.append(separador)
+        resultado.append(item)
+    return resultado
+
+
+def legenda_estruturas():
+    return Ul(*[Li(Span(nome, cls=f"amostra-estrutura {classe}"), " ", explicacao)
+                for classe, nome, explicacao in LEGENDA_ESTRUTURAS], cls="legenda-avl")
+
+
+def painel_triagem(triagem: Triagem, url: str, jogada: JogadaTriagem | None = None):
     """Estruturas com as ações de cada uma ao lado. Todas as ações ficam disponíveis: uma ação
-    proibida é recusada com a explicação da regra, o que faz parte do aprendizado."""
-    pilha = list(triagem.pilha)  # do topo para a base
+    proibida é recusada com a explicação da regra, o que faz parte do aprendizado. A cada ação, as
+    estruturas são redesenhadas com a movimentação destacada (como o cofre da Fase 4)."""
+    efeito = EfeitoDaJogada.da(jogada)
     return Div(
         custodia_esperada(triagem),
+        Div(legenda_estruturas(),
+            P(Span("Última operação: ", cls="apagado"), Code(efeito.operacao), cls="operacao")
+            if efeito.operacao else P("A cada ação, as estruturas são redesenhadas com a evidência movida em "
+                                      "destaque.", cls="apagado operacao"),
+            cls="painel legenda-estruturas"),
         Div(
             Div(
                 H3("Fila de entrada (frente → fim)"),
-                sequencia(list(triagem.fila), destacar_primeira=True),
+                estrutura_animada("fila", list(triagem.fila), efeito),
                 Div(
                     acao("Aceitar na custódia", url, acao="aceitar_da_fila"),
                     acao("Guardar na pilha", url, acao="guardar_na_pilha"),
@@ -190,9 +283,8 @@ def painel_triagem(triagem: Triagem, url: str):
                 cls="painel",
             ),
             Div(
-                H3("Pilha temporária (topo ↓)"),
-                Div(*[cartao(e, frente=i == 0) for i, e in enumerate(pilha)], cls="estrutura vertical")
-                if pilha else Span("vazia", cls="vazio"),
+                H3("Pilha temporária (topo em cima)"),
+                estrutura_animada("pilha", list(triagem.pilha), efeito),
                 Div(
                     acao("Aceitar topo na custódia", url, acao="aceitar_da_pilha"),
                     acao("Enviar topo à quarentena", url, acao="quarentena_da_pilha"),
@@ -204,8 +296,12 @@ def painel_triagem(triagem: Triagem, url: str):
             cls="colunas",
         ),
         Div(
-            Div(H3("Lista de custódia"), sequencia(list(triagem.custodia)), cls="painel"),
-            Div(H3("Quarentena"), sequencia(list(triagem.quarentena), separador="·"), cls="painel"),
+            Div(H3("Lista de custódia"),
+                P("Lista duplamente ligada: cada nó aponta para o anterior e para o próximo (⇄).",
+                  cls="apagado dica"),
+                estrutura_animada("custodia", list(triagem.custodia), efeito), cls="painel"),
+            Div(H3("Quarentena"), P("Também uma lista duplamente ligada.", cls="apagado dica"),
+                estrutura_animada("quarentena", list(triagem.quarentena), efeito), cls="painel"),
             cls="colunas",
         ),
         Div(acao(f"↶ Desfazer última ação ({len(triagem.historico)})", url, classe="discreto", acao="desfazer"),
@@ -293,46 +389,3 @@ def tabela_solver(comparacao: ComparacaoSolver):
     cabecalho = ("Busca", "Achou", "Caminho", "Custo", "Estados explorados", "Máx. fronteira",
                  "Tempo", "Altura AVL", "Rotações", "Repetidos")
     return tabela(cabecalho, linhas)
-
-
-def arvore_de_busca(r: ResultadoExploracao):
-    """Árvore de busca (seção 9.2): cada nó é um estado, ligado ao pai pela ação; o caminho da
-    solução fica destacado e aberto."""
-    filhos: dict[int, list[NoDeBusca]] = {}
-    raiz = None
-    for no in r.arvore:
-        if no.pai is None:
-            raiz = no
-        else:
-            filhos.setdefault(id(no.pai), []).append(no)
-
-    na_solucao: set[int] = set()
-    if r.encontrou:
-        final = next(no for no in r.arvore if no.estado == r.caminho[-1][1])
-        while final is not None:
-            na_solucao.add(id(final))
-            final = final.pai
-
-    def item(no: NoDeBusca):
-        rotulo = (f"{no.acao} → " if no.acao else "") + formatar_estado(no.estado)
-        rotulo_ft = Span(rotulo, cls="solucao" if id(no) in na_solucao else "")
-        descendentes = filhos.get(id(no), [])
-        if not descendentes:
-            return Li(rotulo_ft)
-        return Li(Details(Summary(rotulo_ft), Ul(*[item(f) for f in descendentes]), open=id(no) in na_solucao))
-
-    return Div(
-        P("Cada linha é um estado: (sistema, pistas, créditos). Clique em um estado para ver os que ele "
-          "gerou; o caminho da solução já vem aberto e em destaque.", cls="apagado"),
-        Ul(item(raiz)),
-        cls="arvore",
-    )
-
-
-def arvores_de_busca(comparacao: ComparacaoSolver):
-    """As árvores de busca da BFS e da DFS, recolhidas, com o tamanho de cada uma no cabeçalho."""
-    return Div(*[
-        expansivel(f"Árvore de busca da {r.algoritmo.upper()}", arvore_de_busca(r),
-                   detalhe=f"{len(r.arvore)} estados descobertos, {r.estados_explorados} explorados")
-        for r in (comparacao.bfs, comparacao.dfs)
-    ])
