@@ -88,9 +88,14 @@ class Movimentacao:
 
 @dataclass(frozen=True)
 class JogadaTriagem:
+    """Resposta a uma ação. ``movimentacao``: o que foi movido (para a interface destacar);
+    ``desfeita``: a movimentação foi revertida pelo Desfazer (a evidência voltou à origem)."""
+
     acao: ResultadoAcao
     impasse: str | None = None
     concluida_agora: bool = False
+    movimentacao: Movimentacao | None = None
+    desfeita: bool = False
 
 
 class Triagem:
@@ -159,7 +164,7 @@ class Triagem:
         else:
             self._devolver_a_frente_da_fila(mov.evidencia)
         mensagem = f"Desfeito: {mov.evidencia.id_evidencia} voltou para a {mov.origem.value}."
-        return JogadaTriagem(ResultadoAcao.aceito(mensagem))
+        return JogadaTriagem(ResultadoAcao.aceito(mensagem), movimentacao=mov, desfeita=True)
 
     # --- Situação ----------------------------------------------------------------------------
 
@@ -213,7 +218,8 @@ class Triagem:
             self.pilha.push(evidencia)
         else:
             self._estrutura_destino(destino).inserir_fim(evidencia)
-        self.historico.push(Movimentacao(evidencia, origem, destino))
+        movimentacao = Movimentacao(evidencia, origem, destino)
+        self.historico.push(movimentacao)
 
         concluida = self.concluida
         mensagem = f"{evidencia.id_evidencia}: {origem.value} → {destino.value}."
@@ -221,6 +227,7 @@ class Triagem:
             ResultadoAcao.aceito(mensagem),
             impasse=None if concluida else self.impasse(),
             concluida_agora=concluida,
+            movimentacao=movimentacao,
         )
 
     def _verificar(self, evidencia: Evidencia, destino: Destino) -> ResultadoAcao:

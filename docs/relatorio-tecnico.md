@@ -144,12 +144,13 @@ entre regras, estruturas, algoritmos, interface e dados de entrada (seção 12):
 | Camada | Módulos | Responsabilidade |
 |---|---|---|
 | `core/` | `pilha`, `fila`, `lista_ligada`, `avl`, `no`, `ordenacao`, `grafo`, `estado`, `busca`, `cofre`, `registro`, `evidencia`, `gerador`, `mapas`, `medicao`, `resultado` | Estruturas de dados e algoritmos, sem conhecer o jogo |
-| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `jogador_automatico`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
-| `web/` | `app`, `sessao`, `componentes`, `paineis`, `mapa_svg`, `narrativa`, `telas/` | Apresentação; nenhuma regra |
+| `game/` | `fase1`…`fase5`, `organizacao`, `triagem`, `navegacao`, `auditoria`, `solver`, `busca_passo_a_passo`, `jogador_automatico`, `jogo` | Regras das fases, mecânicas compartilhadas, campanha e solver |
+| `web/` | `app`, `sessao`, `componentes`, `paineis`, `mapa_svg`, `avl_svg`, `busca_svg`, `narrativa`, `telas/` | Apresentação; nenhuma regra |
 
 Mecânicas compartilhadas evitam duplicação: `OrganizadorDeLote` (Fases 1 e 5), `Triagem` (2 e 5),
 `NavegacaoNoMapa` (3 e 5) e `Busca` (impasse, ÍRIS e solver). A interface funciona offline: o htmx
-é servido pelo projeto e todo formulário também funciona sem JavaScript.
+é servido pelo projeto e todo formulário também funciona sem JavaScript; o único script próprio é de
+apresentação (seção 6.4).
 
 Execução: `uv run urna` (abre em http://127.0.0.1:5001) e `uv run pytest`. O jogo também está
 publicado em https://ep-urna-logica.onrender.com (Render, plano gratuito: o serviço dorme após 15 minutos sem acesso, o
@@ -243,6 +244,35 @@ exploração não ter colisões. A solução encontrada é então jogada em uma 
 métodos do modo manual, de modo que cada ação passa pelas mesmas validações; um teste troca a regra
 de custódia por uma que recusa tudo e confirma que a partida automática para na Fase 2, sem selo.
 
+### 6.4. Bônus: visualização animada das estruturas (seção 18)
+
+Dos itens de extensão da seção 18, foi implementada a **visualização animada da fila, da pilha, da
+lista ligada, da AVL e da árvore de busca**. Ela fica dentro das próprias fases, no mesmo modelo da
+AVL da Fase 4: a cada ação ou passo, o servidor redesenha a estrutura, e o que mudou aparece em
+destaque e animado (só com CSS; com "reduzir movimento" ativado no sistema, sem animação).
+
+| Onde | Estrutura | O que se vê a cada ação ou passo |
+|---|---|---|
+| Fases 2 e 5 (triagem) | Fila, pilha e listas duplamente ligadas (custódia e quarentena) | A evidência que saiu encolhe no lugar de onde saiu e as outras andam uma posição; a que chegou surge em destaque. As listas mostram cabeça, cauda, os ponteiros ⇄ e ∅ nas pontas. Uma linha mostra a operação feita nas estruturas, por exemplo `fila.dequeue() → pilha.push(E1)`; no Desfazer, `historico.pop() → …`. |
+| Fase 4 | Árvore AVL e fila da BFS | A AVL é redesenhada a cada passo, com os nós novos surgindo e as rotações marcadas. A fila mostra a situação que saiu da frente e as que entraram no fim. |
+| Fase 5 (relatório) e Resolver | Árvore de busca, fila da BFS e pilha da recursão da DFS | "Próximo passo", "+10 passos", "Executar tudo" e "Recomeçar", com BFS ou DFS. A árvore cresce nó a nó, com a situação expandida, as novas e as que esperam na fronteira em destaque e, no último passo, o caminho da solução. Ao lado, a fila ou a pilha, com o que entrou e o que saiu. Na DFS, as chamadas que terminam (backtracking) saem da pilha. |
+
+A busca guarda, em cada passo registrado, quantos nós a árvore tinha ao fim dele
+(`PassoDeBusca.descobertos`). Com isso, `BuscaPassoAPasso` recorta qualquer quadro do registro de
+uma única execução: a árvore até o passo, os nós novos, o nó expandido e a fronteira. Os testes
+conferem que a árvore só cresce, que todo nó novo se liga a um nó já desenhado, que a ordem dos nós
+expandidos é a ordem de visita, e que o último quadro é a árvore e a solução da busca completa. O
+visualizador não guarda nada na sessão: cenário, algoritmo e passo vão no endereço, e a busca é
+refeita a cada clique, em poucos milissegundos. A árvore fica deitada (raiz à esquerda), porque tem
+no máximo 10 níveis mas até 150 folhas.
+
+Um pequeno script (`web/static/animacoes.js`), só de apresentação, completa a animação: a cada troca
+de quadro, o que mudou de lugar desliza da posição antiga até a nova (técnica FLIP), de modo que a
+evidência voa da fila para a pilha e os nós da AVL se movem durante as rotações. O botão
+"▶ Reproduzir", com velocidade lenta, normal ou rápida, avança sozinho a exploração da Fase 4 e a
+busca passo a passo. O script não calcula nada do jogo; sem JavaScript, tudo funciona igual, só sem
+o movimento.
+
 ## 7. Estratégia e resultados dos testes
 
 **Estratégia.** Testes automatizados com pytest, em três níveis: (1) **unidade**, para cada
@@ -253,7 +283,7 @@ com uma lista de referência em sequências aleatórias de operações e que ver
 AVL (alturas, balanceamento, ordem) em 1 000 inserções aleatórias — capazes de revelar erros que
 nenhum caso escolhido à mão previu. Toda aleatoriedade usa seed fixa.
 
-**Resultado:** 470 testes, todos passando (`uv run pytest`).
+**Resultado:** 558 testes, todos passando (`uv run pytest`).
 
 | Módulo (seção 15) | Casos exigidos | Onde |
 |---|---|---|
@@ -389,8 +419,8 @@ registrada nesta tabela.
 ### 10.3. Melhorias possíveis
 
 Persistência das partidas; custos variáveis nos canais com um algoritmo de caminho mínimo
-ponderado; mapas e enigmas gerados por seed; visualização animada da fila, da pilha e da AVL;
-hospedagem em um provedor de aplicações Python.
+ponderado; mapas e enigmas gerados por seed; outros itens de extensão da seção 18 (heurísticas,
+fila de prioridade, modo cooperativo); hospedagem em um provedor de aplicações Python.
 
 ### 10.4. Conclusão
 
@@ -399,9 +429,10 @@ navegador, com feedback a cada ação, reinício e conclusão. As estruturas de 
 registros, pilha, fila, lista duplamente ligada e árvore AVL) são implementações próprias e cada uma
 cumpre um papel no jogo. Os algoritmos exigidos (Bubble, Merge e Quick Sort; BFS iterativa e DFS
 recursiva) foram implementados, medidos e comparados. O solver explora o espaço de estados usando
-as mesmas regras do modo manual. Os 470 testes automatizados cobrem os casos mínimos da seção 15 e
+as mesmas regras do modo manual. Os 558 testes automatizados cobrem os casos mínimos da seção 15 e
 todos passam. Os itens técnicos do checklist da seção 19 são atendidos, como detalham as seções 2 a 8
-deste relatório.
+deste relatório. Como bônus (seção 18), as estruturas são visualizadas com animação dentro das
+próprias fases (seção 6.4).
 
 Mais do que a soma das partes, o projeto mostrou na prática três ideias da disciplina:
 

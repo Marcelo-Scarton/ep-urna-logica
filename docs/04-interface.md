@@ -11,11 +11,13 @@ e reinício; a narrativa deve ajudar a entender as regras.
 | Cache do estilo | Endereço do CSS com a versão do arquivo (`/estilo.css?v=<hash>`) | Ao mudar o estilo, o navegador baixa o novo; antes, uma cópia antiga em cache com o HTML novo desmontava o layout. |
 | Interação | htmx 2.0.7 servido localmente (`web/static/htmx.min.js`, idêntico byte a byte nas CDNs jsDelivr e unpkg) | Cada ação atualiza só o conteúdo da página (`#conteudo`), sem recarregar, e continua funcionando sem internet. |
 | Sem JavaScript | Todo formulário também tem `method`/`action` | Se o htmx não carregar, o envio normal leva à mesma página: o servidor devolve o mesmo conteúdo nos dois casos (o FastHTML omite `<html>`/`<head>` nas requisições do htmx). |
+| JavaScript próprio | Só na apresentação, em `web/static/animacoes.js` (versionado como o CSS): movimento contínuo entre um quadro e o seguinte, reprodução automática e rolagem até o nó atual | Regras, estruturas e algoritmos continuam em Python, no servidor; o script não decide nem calcula nada do jogo. Sem ele, o jogo funciona igual, só sem o movimento. Revisto em 07/12/2026: antes o projeto não tinha JavaScript próprio. |
 | Mapa | SVG gerado no servidor, com posições fixas iguais aos diagramas de `02-regras.md` | Vizinhos são clicáveis (htmx); os mesmos movimentos aparecem como botões, para funcionar sem JavaScript e com leitores de tela. |
 | Ações proibidas | Botões sempre habilitados | Uma ação inválida é recusada com a explicação da regra (seção 6.3/6.4) — o erro faz parte do aprendizado. |
 | Navegação | Menu superior fixo em todas as telas (Início, Jogar, Resolver, Resultados, Instruções; Sair à direita), com o item atual marcado | Padrão de navegação global: o jogador sempre sabe onde está e alcança qualquer seção em um clique. |
 | Hierarquia de botões | Um botão principal (preenchido) por tela; secundários com contorno; Desfazer discreto; ações destrutivas em vermelho, afastadas da principal e com confirmação ("Reiniciar fase"; "Sair" abre uma tela de confirmação) | Deixa claro qual é o próximo passo e evita perder progresso por engano. |
 | Posição das ações | Controles junto do que controlam: o formulário de ordenação acima do lote; as ações da fila e da pilha dentro de cada painel; no mapa, painel lateral com estado, movimentos e caminho | Reduz a distância entre a ação e o efeito e evita rolar a página para agir. |
+| Animação das estruturas (bônus, seção 18) | Dentro das fases, no modelo da AVL da Fase 4: a cada ação ou passo o servidor redesenha a estrutura e o que mudou aparece em destaque, com animação só em CSS (desligada com "reduzir movimento") | A animação fica junto da ação que a provoca, sem uma tela à parte. A busca passo a passo não guarda estado na sessão: cenário, algoritmo e passo vão no endereço. Com JavaScript: elementos marcados com `data-flip` deslizam da posição antiga à nova (técnica FLIP: a evidência voa da fila para a pilha, os nós da AVL se movem nas rotações, a árvore de busca se reorganiza), e "▶ Reproduzir" com velocidade avança a busca sozinho (Fase 4 e busca passo a passo). |
 | Separação | `web/` só apresenta; regras em `game/`, estruturas e algoritmos em `core/` | Seção 12 do enunciado. A web não altera estado sem passar pelas classes de jogo. |
 
 ## 2. Organização do código
@@ -25,11 +27,12 @@ e reinício; a narrativa deve ajudar a entender as regras.
 | `web/app.py` | Cria o app (cabeçalhos locais) e registra as rotas de cada tela. |
 | `web/sessao.py` | Uma partida em memória por sessão; acesso às fases (campanha sem volta). |
 | `web/componentes.py` | Página, menu superior, barra da partida (analista, progresso dos selos, reiniciar), fala da ÍRIS, mensagens, formulários com htmx, formatação de estados e chaves. |
-| `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem (2 e 5), mapa (3 e 5), solver e árvore de busca (5 e Resolver). |
+| `web/paineis.py` | Painéis reaproveitados: registros e ordenação (Fases 1 e 5), triagem com as estruturas animadas (2 e 5), mapa (3 e 5) e tabela do solver (5 e Resolver). |
 | `web/mapa_svg.py` | Desenho do mapa. |
 | `web/avl_svg.py` | Desenho da árvore AVL do cofre (Fase 4), com destaques por passo e caminho de consulta. |
+| `web/busca_svg.py` | Desenho da árvore de busca (deitada, raiz à esquerda) até um passo, com o nó expandido, os novos, a fronteira e o caminho da solução. |
 | `web/narrativa.py` | Falas da ÍRIS (abertura, fases, etapas da Fase 5, final) e a explicação BFS × DFS. |
-| `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções. |
+| `web/telas/` | Menu e progressão; Fases 1–3; Fase 4; Fase 5; Resolver, Resultados e Instruções; busca passo a passo (rota `/busca`). |
 
 ## 3. Telas
 
@@ -42,8 +45,11 @@ e reinício; a narrativa deve ajudar a entender as regras.
   campo escolhido some dos outros seletores e cada critério só abre depois do anterior; o
   formulário mantém a última escolha. Sem JavaScript, o servidor recusa campos repetidos.
 - **Fase 2**: painel "Custódia esperada" (calculado por R1 e R2, com progresso e próxima
-  evidência em destaque); fila, pilha, custódia e quarentena como cartões; seis ações (incluindo Desfazer, com
-  o tamanho do histórico); mensagens de recusa e de impasse.
+  evidência em destaque); fila (frente à esquerda), pilha (topo em cima), custódia e quarentena (listas
+  duplamente ligadas com cabeça, cauda, ⇄ e ∅); a cada ação, a evidência que saiu encolhe no lugar de
+  onde saiu e a que chegou surge em destaque, com a legenda e a operação feita
+  (`fila.dequeue() → pilha.push(E1)`); seis ações (incluindo Desfazer, com o tamanho do histórico);
+  mensagens de recusa e de impasse.
 - **Fase 3**: mapa, painel com os quatro componentes do estado (seção 7.3), caminho, Desfazer;
   avisos de trecho repetido e de impasse. As pistas ficam ocultas até serem coletadas.
 - **Fase 4**: três etapas numeradas. (1) Monte a chave: caixas com a explicação de cada
@@ -51,17 +57,22 @@ e reinício; a narrativa deve ajudar a entender as regras.
   por htmx a cada marcação) e o mapa da Fase 3 só para consulta. (2) Acompanhe a exploração:
   "Próximo passo"/"Executar tudo", contadores com a legenda de novo, repetido, colisão e rotação, a
   árvore AVL do cofre como estava naquele passo (em SVG, com "Como ler um nó"), a situação de onde
-  a ÍRIS sai, as situações novas com chave e resposta do cofre, e a fila; ao final, fala da ÍRIS,
+  a ÍRIS sai, as situações novas com chave e resposta do cofre, e a fila animada (a situação que saiu
+  da frente e as que entraram no fim); ao final, fala da ÍRIS,
   métricas e registro de rotações (subárvore antes/depois). (3) Consulte o cofre: o caminho da
   busca é destacado na árvore. Um quadro "Objetivo da fase" marca as duas exigências do selo.
 - **Fase 5**: escolha do lote por cartões (registros com alerta, laudos a coletar, rota mínima e
   nível de desafio); trilha das etapas; cada etapa reaproveita o painel da fase correspondente; o
-  relatório tem as seis seções, a tabela BFS × DFS, as árvores de busca e o veredito C1–C6.
+  relatório tem as seis seções, a tabela BFS × DFS, a busca passo a passo e o veredito C1–C6.
+- **Busca passo a passo** (relatório da Fase 5 e Resolver): BFS ou DFS; "Próximo passo", "+10
+  passos", "Executar tudo" e "Recomeçar"; a árvore de busca cresce a cada passo (expandida, novas,
+  na fronteira e, no fim, a solução), ao lado da fila da BFS ou da pilha da recursão da DFS, com uma
+  frase dizendo o que aconteceu no passo.
 - **Resolver**: sem campos; informa que usa os mesmos dados da partida e a zona que analisará na
   Fase 5, e um único botão, "Executar o modo automático". O resultado traz a tabela das
   cinco fases (estratégia, estados explorados, tempo, selo; cada fase é um link para o seu
   quadro), um quadro por fase sempre visível (selo, como resolveu e a lista numerada de jogadas com
-  a resposta do jogo), a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e árvores de busca) e o
+  a resposta do jogo), a comparação BFS × DFS nos mapas das Fases 3 e 5 (métricas RF10 e busca passo a passo) e o
   relatório de consistência da Fase 5.
 - **Resultados**: progresso da partida e medição de desempenho das ordenações.
 - **Instruções**: objetivo, resumo de cada fase e regras gerais.

@@ -23,6 +23,7 @@ class Cenario:
     grafo: Grafo
     inicial: Estado
     destino: str = DESTINO
+    secoes: tuple[int, ...] = ()  # laudos exigidos (cenário 2); vazio no cenário 1
 
     @property
     def regras(self) -> RegrasDeMovimento:
@@ -43,7 +44,13 @@ class Cenario:
         grafo = mapa_fase5(secoes)
         creditos = custo_minimo(grafo) + Solver.FOLGA_DE_CREDITOS
         nome = f"Cenário 2 (seções {', '.join(map(str, secoes))})"
-        return cls(nome, grafo, Estado(ORIGEM, frozenset(), creditos))
+        return cls(nome, grafo, Estado(ORIGEM, frozenset(), creditos), secoes=tuple(secoes))
+
+    @classmethod
+    def pelas_secoes(cls, secoes: Iterable[int]) -> Cenario:
+        """Cenário 1 sem seções; cenário 2 com elas. Basta ``secoes`` para recriar um cenário."""
+        secoes = tuple(secoes)
+        return cls.mapa_da_fase5(secoes) if secoes else cls.mapa_da_fase3()
 
 
 def custo_minimo(grafo: Grafo) -> int:

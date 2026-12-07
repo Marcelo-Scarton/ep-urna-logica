@@ -12,7 +12,6 @@ from urna.game.jogo import Jogo
 from urna.web.componentes import expansivel, formulario, iris, mensagem, nome_da_pista, pagina, resultado, titulo_da_fase
 from urna.web.narrativa import ABERTURAS_DAS_FASES, COFRE_ABERTO, FASE5_ETAPAS
 from urna.web.paineis import (
-    arvores_de_busca,
     formulario_ordenacao,
     painel_mapa,
     painel_triagem,
@@ -24,6 +23,7 @@ from urna.web.paineis import (
     tabela_registros,
     tabela_solver,
 )
+from urna.web.telas.busca import visualizador_de_busca
 from urna.web.sessao import com_fase
 
 rotas = APIRouter()
@@ -125,7 +125,7 @@ def etapa_triagem(fase: Fase5, jogada):
         expansivel("Conferência do lote", tabela_registros(fase.organizador.lista),
                    detalhe=f"{len(divergentes)} divergências; tabela com todos os registros"),
         resultado_triagem(jogada),
-        painel_triagem(fase.triagem, "/fase5/triar"),
+        painel_triagem(fase.triagem, "/fase5/triar", jogada),
     )
 
 
@@ -143,7 +143,9 @@ def etapa_relatorio(fase: Fase5, _retorno):
     return relatorio(fase.relatorio, fase.selo)
 
 
-def relatorio(r: Relatorio, selo: bool):
+def relatorio(r: Relatorio, selo: bool, com_busca: bool = True):
+    """As seis seções do relatório. ``com_busca``: inclui a busca passo a passo (o Resolver já a
+    mostra junto da comparação do mesmo mapa; o mesmo visualizador não pode aparecer duas vezes)."""
     divergencias = ", ".join(f"{qtd} {motivo.value}" for motivo, qtd in r.divergentes_por_motivo.items())
     bfs = r.solver.bfs
     return Div(
@@ -165,7 +167,7 @@ def relatorio(r: Relatorio, selo: bool):
         iris(f"A rota percorrida custou {r.creditos_gastos} créditos. Minha BFS encontrou uma de {bfs.custo}, "
              f"e a DFS uma de {r.solver.dfs.custo}."),
         tabela_solver(r.solver),
-        arvores_de_busca(r.solver),
+        visualizador_de_busca(r.solver.cenario) if com_busca else "",
         H3("6. Veredito"),
         tabela(("Verificação", "Resultado", "Detalhe"),
                [(c, "✓" if v.ok else "✗", v.mensagem) for c, v in r.verificacoes.items()]),

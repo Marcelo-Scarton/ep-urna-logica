@@ -30,6 +30,7 @@ from urna.game.fase4 import Comparacao, ConsultaAoCofre, Fase4
 from urna.game.jogo import Jogo
 from urna.game.navegacao import NavegacaoNoMapa
 from urna.web.avl_svg import desenhar_avl, rotulo_balanceamento, rotulo_curto
+from urna.web.telas.busca import estrutura, item, reproducao
 from urna.web.componentes import (
     acao,
     expansivel,
@@ -183,8 +184,10 @@ def exploracao(fase: Fase4):
     r = fase.exploracao
     k, total = fase.passos_exibidos, len(r.passos)
     controles = Div(
-        acao("Próximo passo", "/fase4/passo", classe="principal") if not fase.terminou else "",
+        Div(acao("Próximo passo", "/fase4/passo", classe="principal"), data_proximo="1", cls="envolve")
+        if not fase.terminou else "",
         acao("Executar tudo", "/fase4/tudo") if not fase.terminou else "",
+        *(reproducao() if not fase.terminou else []),
         Span(f"passo {k} de {total}", cls="apagado mono"),
         cls="controles",
     )
@@ -206,6 +209,7 @@ def exploracao(fase: Fase4):
         passo(exibidos[-1], k, fase) if exibidos
         else P("Clique em Próximo passo: a ÍRIS sai de A e tenta ir a cada vizinho.", cls="apagado"),
         final(fase) if fase.terminou else "",
+        id="exploracao", data_player="exploracao",
     )
 
 
@@ -226,7 +230,7 @@ def cofre_do_passo(fase: Fase4):
         como_ler_um_no(cofre.arvore, fase.componentes),
         Div(desenhar_avl(cofre.arvore, cofre.respostas, {e.chave for e in cofre.rotacoes}), cls="avl-rolavel"),
         *rotacoes,
-        cls="painel cofre",
+        cls="painel cofre", id="cofre",
     )
 
 
@@ -261,12 +265,14 @@ def passo(p: PassoDeBusca, k: int, fase: Fase4):
     for g in p.gerados:
         linhas.append((g.no.acao, formatar_estado(g.no.estado), formatar_chave(g.chave), g.classificacao.value))
         classes.append("destaque" if g.classificacao is Classificacao.COLISAO else "")
-    fila = " | ".join(formatar_estado(e) for e in p.fronteira) or "vazia"
+    novos = {g.no.estado for g in p.gerados if g.classificacao is Classificacao.NOVO}
+    fila = [item(e, "frente" if i == 0 else "", chegou=e in novos) for i, e in enumerate(p.fronteira)]
+    fila.insert(0, item(p.no.estado, "saiu", saindo=True))
     return Div(
         H3(f"Passo {k}: a ÍRIS está {onde_esta(fase, p.no.estado)} e tenta ir a cada vizinho"),
         tabela(("Vai para", "Situação nova", "Chave", "Resposta do cofre"), linhas, classes) if linhas
         else P("Nenhum movimento possível a partir daqui.", cls="apagado"),
-        P(Span("Na fila para os próximos passos: ", cls="apagado"), Span(fila, cls="mono")),
+        Div(H3("A fila da BFS (frente → fim)"), estrutura(fila, "fila"), cls="fronteira-busca"),
     )
 
 
@@ -332,7 +338,7 @@ def resultado_consulta(fase: Fase4, c: ConsultaAoCofre):
                              descricao="Caminho da consulta na árvore AVL"), cls="avl-rolavel"),
             P("Em cada nó a busca compara a chave procurada e desce à esquerda (menor) ou à direita "
               "(maior): no máximo uma comparação por nível, O(h) = O(log n).", cls="apagado dica"),
-            cls="painel cofre",
+            cls="painel cofre", id="consulta",
         ),
     )
 
