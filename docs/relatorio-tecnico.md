@@ -111,7 +111,7 @@ na Fase 1 e o jogo **confere** cada registro; (3) cada divergência vira evidên
 assinatura inválida, o código corrompido é autêntico — e a triagem segue as regras da Fase 2;
 (4) o Centro de Validação exige o laudo de cada seção com evidência na custódia, num mapa de 12
 sistemas e 16 canais, com créditos = custo mínimo (calculado por BFS) + 2; (5) o solver executa BFS
-e DFS no mesmo cenário; (6) o relatório refaz do zero as verificações **C1–C6** e emite o veredito.
+e DFS (e, como bônus, o A\*) no mesmo cenário; (6) o relatório refaz do zero as verificações **C1–C6** e emite o veredito.
 *Vitória:* "Trilha consistente".
 
 ![Fase 5: no relatório final, a busca passo a passo do A* (passo 10 de 15), com a fila de prioridade ordenada pela nota f = g + h e a árvore de busca crescendo.](figuras/telas/fase5-busca.png)
